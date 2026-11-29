@@ -83,7 +83,13 @@ namespace UnityStandardAssets.Characters.FirstPerson
         [SerializeField] private CurveControlledBob m_HeadBob = new CurveControlledBob();
         [SerializeField] private LerpControlledBob m_JumpBob = new LerpControlledBob();
         [SerializeField] private float m_StepInterval = 5f;
+        [Tooltip("House footsteps used outside the pillow fort.")]
         [SerializeField] private AudioClip[] m_FootstepSounds;
+        [SerializeField] private AudioClip[] m_PillowFortFootstepSounds;
+        [Tooltip("The maze object activated when the player enters the pillow fort.")]
+        [SerializeField] private GameObject m_PillowFortMaze;
+        [Tooltip("Carpet meshes that use pillow fort footsteps, including decorative meshes without colliders.")]
+        [SerializeField] private MeshFilter[] m_PillowFortCarpets;
         [SerializeField] private AudioClip m_JumpSound;
         [SerializeField] private AudioClip m_LandSound;
 
@@ -355,6 +361,9 @@ namespace UnityStandardAssets.Characters.FirstPerson
                 if (hit.collider.transform.IsChildOf(transform))
                     continue;
 
+                if (hit.collider.GetComponent<InteractionRayPassthrough>() != null)
+                    continue;
+
                 MonoBehaviour[] behaviours =
                     hit.collider.GetComponentsInParent<MonoBehaviour>();
 
@@ -375,7 +384,7 @@ namespace UnityStandardAssets.Characters.FirstPerson
 
                     PickupItem pickup = behaviour as PickupItem;
                     if (pickup != null &&
-                        (holdingItem || !pickup.canPickup || pickup.IsHeld))
+                        (holdingItem || !pickup.CanInteract || pickup.IsHeld))
                         continue;
 
                     currentInteractable = interactable;
@@ -609,26 +618,58 @@ namespace UnityStandardAssets.Characters.FirstPerson
             PlayFootStepAudio();
         }
 
+        private bool IsOnPillowFortSurface()
+        {
+            // Decorative carpets may have no collider, so inspect their mesh footprint.
+            Vector3 feet = m_CharacterController.bounds.center;
+            feet.y = m_CharacterController.bounds.min.y;
+            if (m_PillowFortCarpets != null)
+            {
+                foreach (MeshFilter carpet in m_PillowFortCarpets)
+                {
+                    if (carpet == null || !carpet.gameObject.activeInHierarchy || carpet.sharedMesh == null)
+                        continue;
+
+                    Bounds bounds = carpet.sharedMesh.bounds;
+                    Vector3 localFeet = carpet.transform.InverseTransformPoint(feet);
+                    if (localFeet.x < bounds.min.x || localFeet.x > bounds.max.x ||
+                        localFeet.z < bounds.min.z || localFeet.z > bounds.max.z)
+                        continue;
+
+                    Vector3 surface = carpet.transform.TransformPoint(
+                        new Vector3(localFeet.x, bounds.max.y, localFeet.z));
+                    if (Mathf.Abs(feet.y - surface.y) <= 0.4f)
+                        return true;
+                }
+            }
+
+            return m_PillowFortMaze != null && m_PillowFortMaze.activeInHierarchy;
+        }
+
         private void PlayFootStepAudio()
         {
             if (!m_CharacterController.isGrounded)
                 return;
 
-            if (m_FootstepSounds == null ||
-                m_FootstepSounds.Length == 0)
+            AudioClip[] footstepSounds = IsOnPillowFortSurface()
+                && m_PillowFortFootstepSounds != null && m_PillowFortFootstepSounds.Length > 0
+                ? m_PillowFortFootstepSounds : m_FootstepSounds;
+
+            if (footstepSounds == null ||
+                footstepSounds.Length == 0)
                 return;
 
-            if (m_FootstepSounds.Length == 1)
+            if (footstepSounds.Length == 1)
             {
-                if (m_FootstepSounds[0] != null)
-                    m_AudioSource.PlayOneShot(m_FootstepSounds[0]);
+                if (footstepSounds[0] != null)
+                    m_AudioSource.PlayOneShot(footstepSounds[0]);
 
                 return;
             }
 
-            int n = Random.Range(1, m_FootstepSounds.Length);
+            int n = Random.Range(1, footstepSounds.Length);
 
-            AudioClip selectedClip = m_FootstepSounds[n];
+            AudioClip selectedClip = footstepSounds[n];
 
             if (selectedClip == null)
                 return;
@@ -636,8 +677,8 @@ namespace UnityStandardAssets.Characters.FirstPerson
             m_AudioSource.clip = selectedClip;
             m_AudioSource.PlayOneShot(selectedClip);
 
-            m_FootstepSounds[n] = m_FootstepSounds[0];
-            m_FootstepSounds[0] = selectedClip;
+            footstepSounds[n] = footstepSounds[0];
+            footstepSounds[0] = selectedClip;
         }
 
         private void UpdateCameraPosition(float speed)
@@ -758,6 +799,13 @@ namespace UnityStandardAssets.Characters.FirstPerson
             m_Jump = false;
             isSeated = true;
             m_CharacterController.enabled = true;
+        }
+
+        public void SynchronizeScriptedView()
+        {
+            m_MouseLook.Init(transform, m_Camera.transform);
+            m_MoveDir = Vector3.zero;
+            m_Jump = false;
         }
 
         public void StandUpAt(Transform standingPoint)

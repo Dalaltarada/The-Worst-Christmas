@@ -355539,7 +355539,90 @@ MonoBehaviour:
     BobDuration: 0
     BobAmount: 0
   m_StepInterval: 5
-  m_FootstepSounds: []
+  m_FootstepSounds:
+  - {fileID: 8300000, guid: 21755fc31c92e3d4592bbb1cea50688b, type: 3}
+  - {fileID: 8300000, guid: 6a6288fa915adad408f053c59fdd17e7, type: 3}
+  m_PillowFortFootstepSounds:
+  - {fileID: 8300000, guid: d3b74b8ef8b3c5a49bcc1d2b049cf65c, type: 3}
+  - {fileID: 8300000, guid: 621ebadd5e57d5f42b570472cb3a38f0, type: 3}
+  m_PillowFortMaze: {fileID: 610676992}
+  m_PillowFortCarpets:
+  - {fileID: 11233466}
+  - {fileID: 18957444}
+  - {fileID: 36265853}
+  - {fileID: 40442784}
+  - {fileID: 88225894}
+  - {fileID: 117052358}
+  - {fileID: 120421967}
+  - {fileID: 185893339}
+  - {fileID: 208312316}
+  - {fileID: 297807026}
+  - {fileID: 326361080}
+  - {fileID: 386979979}
+  - {fileID: 409393625}
+  - {fileID: 413091654}
+  - {fileID: 419379002}
+  - {fileID: 438726519}
+  - {fileID: 558429589}
+  - {fileID: 587105177}
+  - {fileID: 597853376}
+  - {fileID: 610937523}
+  - {fileID: 620078231}
+  - {fileID: 641359504}
+  - {fileID: 685094201}
+  - {fileID: 702545722}
+  - {fileID: 712660316}
+  - {fileID: 792931104}
+  - {fileID: 803958236}
+  - {fileID: 836163020}
+  - {fileID: 859936727}
+  - {fileID: 902776298}
+  - {fileID: 994268053}
+  - {fileID: 1003254762}
+  - {fileID: 1023283732}
+  - {fileID: 1085386358}
+  - {fileID: 1128715235}
+  - {fileID: 1139886949}
+  - {fileID: 1151092460}
+  - {fileID: 1194255776}
+  - {fileID: 1230207181}
+  - {fileID: 1255839875}
+  - {fileID: 1272840910}
+  - {fileID: 1290386530}
+  - {fileID: 1296563323}
+  - {fileID: 1322724638}
+  - {fileID: 1350344239}
+  - {fileID: 1382791776}
+  - {fileID: 1408449142}
+  - {fileID: 1410123100}
+  - {fileID: 1423818918}
+  - {fileID: 1483846086}
+  - {fileID: 1490197230}
+  - {fileID: 1524928889}
+  - {fileID: 1532647382}
+  - {fileID: 1626078343}
+  - {fileID: 1640426488}
+  - {fileID: 1762378535}
+  - {fileID: 1775463081}
+  - {fileID: 1783218769}
+  - {fileID: 1824988242}
+  - {fileID: 1832552440}
+  - {fileID: 1836548774}
+  - {fileID: 1838569506}
+  - {fileID: 1887681016}
+  - {fileID: 1912695362}
+  - {fileID: 1922717078}
+  - {fileID: 1967540278}
+  - {fileID: 1980999942}
+  - {fileID: 1986245985}
+  - {fileID: 2001221212}
+  - {fileID: 2002985551}
+  - {fileID: 2044267821}
+  - {fileID: 2055549581}
+  - {fileID: 2083220874}
+  - {fileID: 2104125965}
+  - {fileID: 2136202887}
+  - {fileID: 2145325149}
   m_JumpSound: {fileID: 0}
   m_LandSound: {fileID: 0}
   disableMovement: 0
@@ -505832,6 +505915,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   canPickup: 1
+  interactionRequiresActiveObject: {fileID: 610676992}
   pickupSound: {fileID: 0}
   dropSound: {fileID: 0}
   soundVolume: 1

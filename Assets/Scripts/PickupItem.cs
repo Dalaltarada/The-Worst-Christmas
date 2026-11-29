@@ -7,6 +7,10 @@ public class PickupItem : MonoBehaviour, IInteractable
 {
     [Header("Pickup Settings")]
     public bool canPickup = true;
+    [Tooltip("When assigned, player interaction is available only while this object is active.")]
+    [SerializeField] private GameObject interactionRequiresActiveObject;
+    public bool CanInteract => canPickup &&
+        (interactionRequiresActiveObject == null || interactionRequiresActiveObject.activeInHierarchy);
 
     [Header("Sound Effects")]
     public AudioClip pickupSound;
@@ -170,7 +174,7 @@ public class PickupItem : MonoBehaviour, IInteractable
             );
         }
 
-        if (!canPickup || isHeld)
+        if (!CanInteract || isHeld)
             return;
 
         PickupController controller =
