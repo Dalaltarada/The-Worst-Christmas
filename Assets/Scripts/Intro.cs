@@ -20,7 +20,9 @@ public sealed class Intro : MonoBehaviour
     [SerializeField] private Vector2 viewPitchAndYaw;
     [Header("Drawing Crayon")]
     [Tooltip("Crayon position relative to the paper, in camera-space units.")]
-    [SerializeField] private Vector3 crayonPositionOffset = new Vector3(0.075f, -0.06f, -0.04f);
+    [SerializeField] private Vector3 crayonPositionOffset = new Vector3(0.01f, -0.075f, -0.04f);
+    [Tooltip("Small colouring strokes centred on the snowman's scarf, in camera-space units.")]
+    [SerializeField] private Vector2 drawingStrokeSize = new Vector2(.008f, .003f);
     [SerializeField] private Vector3 crayonRotation = new Vector3(18f, -12f, -24f);
     [Tooltip("Minimum gap between the crayon and the paper during the drawing animation.")]
     [SerializeField, Min(0f)] private float crayonPaperClearance = 0.001f;
@@ -50,9 +52,9 @@ public sealed class Intro : MonoBehaviour
             elapsed += Time.deltaTime;
             float stroke = Mathf.Sin(elapsed * 8f);
             var drawingPosition = drawingCrayon.parent.InverseTransformPoint(paper.position) + crayonPositionOffset;
-            drawingCrayon.localPosition = drawingPosition + new Vector3(stroke * 0.045f,
-                Mathf.Sin(elapsed * 12f) * 0.012f, 0f);
-            drawingCrayon.localRotation = Quaternion.Euler(crayonRotation + new Vector3(stroke * 5f, 0f, stroke * 8f));
+            drawingCrayon.localPosition = drawingPosition + new Vector3(stroke * drawingStrokeSize.x,
+                Mathf.Sin(elapsed * 12f) * drawingStrokeSize.y, 0f);
+            drawingCrayon.localRotation = Quaternion.Euler(crayonRotation + new Vector3(stroke, 0f, stroke * 1.5f));
             KeepCrayonAbovePaper(crayonMesh, paperSurface);
             yield return null;
         }

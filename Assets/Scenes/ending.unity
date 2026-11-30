@@ -7481,7 +7481,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sha: {fileID: 4800000, guid: 99d80d0fdb7c6724c89e77d81bbc026a, type: 3}
-  mat: {fileID: 875889418}
+  mat: {fileID: 1119238424}
   flatLut: {fileID: 2800000, guid: b536a29ef1c463b4a894cf616766d37b, type: 3}
   bayerTexture: {fileID: 2800000, guid: eac7505667530464e91debe0b4a8492b, type: 3}
   ColorBleed: 0.332
@@ -21966,42 +21966,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 875799448}
   m_Mesh: {fileID: -3894904153402949666, guid: c58c22452b1e4dd4f9bae8a8085f6281, type: 2}
---- !u!21 &875889418
-Material:
-  serializedVersion: 8
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Hidden/DarkBringerRefined_1_2
-  m_Shader: {fileID: 4800000, guid: 99d80d0fdb7c6724c89e77d81bbc026a, type: 3}
-  m_ValidKeywords: []
-  m_InvalidKeywords: []
-  m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
-  m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
-  stringTagMap: {}
-  disabledShaderPasses: []
-  m_SavedProperties:
-    serializedVersion: 3
-    m_TexEnvs:
-    - _BayerTex:
-        m_Texture: {fileID: 2800000, guid: eac7505667530464e91debe0b4a8492b, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _Lut2D:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _MainTex:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    m_Ints: []
-    m_Floats: []
-    m_Colors: []
-  m_BuildTextureStacks: []
 --- !u!1 &876007614 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 773275439773836740, guid: 26c87736cef99cf40ac60cf8522aecba, type: 3}
@@ -27500,6 +27464,42 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!21 &1119238424
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hidden/DarkBringerRefined_1_2
+  m_Shader: {fileID: 4800000, guid: 99d80d0fdb7c6724c89e77d81bbc026a, type: 3}
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BayerTex:
+        m_Texture: {fileID: 2800000, guid: eac7505667530464e91debe0b4a8492b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Lut2D:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats: []
+    m_Colors: []
+  m_BuildTextureStacks: []
 --- !u!1 &1123742974 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -5071842919463317464, guid: 26c87736cef99cf40ac60cf8522aecba, type: 3}
@@ -30143,7 +30143,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61dddfdc5e0e44ca298d8f46f7f5a915, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  selectedFlowchart: {fileID: 1526009442}
+  selectedFlowchart: {fileID: 1366538429}
 --- !u!4 &1231960641
 Transform:
   m_ObjectHideFlags: 1
@@ -33842,10 +33842,8 @@ MonoBehaviour:
     y: -340
     width: 1114
     height: 859
-  selectedBlocks:
-  - {fileID: 1366538441}
-  selectedCommands:
-  - {fileID: 1366538443}
+  selectedBlocks: []
+  selectedCommands: []
   variables: []
   description: 
   stepPause: 0
@@ -33929,7 +33927,7 @@ Transform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1366538443
 MonoBehaviour:
-  m_ObjectHideFlags: 0
+  m_ObjectHideFlags: 2
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -33994,8 +33992,10 @@ MonoBehaviour:
     y: -340
     width: 1114
     height: 859
-  selectedBlocks: []
-  selectedCommands: []
+  selectedBlocks:
+  - {fileID: 1368029807}
+  selectedCommands:
+  - {fileID: 1368029796}
   variables: []
   description: 
   stepPause: 0
@@ -34033,7 +34033,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 1546665029}
 --- !u!114 &1368029797
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -34060,7 +34060,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 98375940}
 --- !u!114 &1368029798
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -34087,7 +34087,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 1546665029}
 --- !u!114 &1368029799
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -34114,7 +34114,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 98375940}
 --- !u!114 &1368029800
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -34141,7 +34141,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 1838269393}
 --- !u!114 &1368029801
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -34168,7 +34168,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 1838269393}
 --- !u!114 &1368029802
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -34195,7 +34195,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 98375940}
 --- !u!114 &1368029803
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -34222,7 +34222,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 1838269393}
 --- !u!114 &1368029804
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -34249,7 +34249,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 1546665029}
 --- !u!114 &1368029805
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -34276,7 +34276,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 1838269393}
 --- !u!114 &1368029806
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -34303,7 +34303,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 1546665029}
 --- !u!114 &1368029807
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -36056,6 +36056,7 @@ MonoBehaviour:
   lookTargetOffset: {x: 0, y: 0.4, z: 0}
   viewPitchAndYaw: {x: 0, y: 0}
   crayonPositionOffset: {x: 0.075, y: -0.06, z: -0.04}
+  drawingStrokeSize: {x: 0.008, y: 0.003}
   crayonRotation: {x: 18, y: -12, z: -24}
   crayonPaperClearance: 0.001
 --- !u!4 &1447239293
@@ -39037,7 +39038,8 @@ MonoBehaviour:
     height: 859
   selectedBlocks:
   - {fileID: 1526009444}
-  selectedCommands: []
+  selectedCommands:
+  - {fileID: 1526009462}
   variables: []
   description: 
   stepPause: 0
@@ -39121,7 +39123,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 1546665029}
 --- !u!114 &1526009463
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -39148,7 +39150,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 1546665029}
 --- !u!114 &1526009464
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -39175,7 +39177,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 98375940}
 --- !u!114 &1526009465
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -39202,7 +39204,7 @@ MonoBehaviour:
   waitForClick: 1
   stopVoiceover: 1
   waitForVO: 0
-  setSayDialog: {fileID: 0}
+  setSayDialog: {fileID: 1546665029}
 --- !u!114 &1526009466
 MonoBehaviour:
   m_ObjectHideFlags: 2

@@ -8,6 +8,7 @@ public sealed class SantaArrival : MonoBehaviour
 {
     [SerializeField] private FirstPersonController player;
     [SerializeField] private Transform hidingSpot;
+    [SerializeField] private BoxCollider insidePillowFort;
     [SerializeField] private Transform santa;
     [SerializeField] private Animator santaAnimator;
     [SerializeField] private Transform fireplaceStandingSpot;
@@ -107,6 +108,7 @@ public sealed class SantaArrival : MonoBehaviour
     private bool retryRequested;
     private bool started;
     private bool nightStarted;
+    private bool fortWarningPlayed;
     private Camera cutCamera;
     private Vector3 previousCameraPosition;
     private Quaternion previousCameraRotation;
@@ -124,6 +126,7 @@ public sealed class SantaArrival : MonoBehaviour
 
     private void Awake()
     {
+        if (insidePillowFort != null) insidePillowFort.isTrigger = true;
         santaStartPosition = santa.position;
         santaStartRotation = santa.rotation;
         if (caughtPanel != null) caughtPanel.SetActive(false);
@@ -266,6 +269,7 @@ public sealed class SantaArrival : MonoBehaviour
 
     public void RestoreFortCheckpoint()
     {
+        fortWarningPlayed = false; // The warning happens after the jumpscare and chase.
         foreach (var intro in FindObjectsOfType<Intro>()) intro.enabled = false;
         foreach (var parents in FindObjectsOfType<ParentsArrival>()) parents.enabled = false;
         foreach (var bed in FindObjectsOfType<GoToBedTask>()) bed.RestoreAfterBedtime();
@@ -385,7 +389,7 @@ public sealed class SantaArrival : MonoBehaviour
             whisperAudio.transform.position = listener.position - listener.forward * 0.9f;
             whisperAudio.PlayOneShot(whisperNoise);
         }
-        yield return Say(whisper, whisperDialogue);
+        yield return PlayFortWarning();
         yield return DarkenFort();
         pillowFortClose.SetActive(true);
         yield return TurnPlayerToEntrance();
@@ -459,7 +463,7 @@ public sealed class SantaArrival : MonoBehaviour
             whisperAudio.transform.position = listener.position - listener.forward * 0.9f;
             whisperAudio.PlayOneShot(whisperNoise);
         }
-        yield return Say(whisper, whisperDialogue);
+        yield return PlayFortWarning();
         SetFortBlocked(false);
     }
 
@@ -468,7 +472,8 @@ public sealed class SantaArrival : MonoBehaviour
         int waypointIndex = 0;
         bool running = false;
         Physics.SyncTransforms();
-        while (caughtPanel != null ? !Near(hidingSpot.position, fortEscapeRadius) : !Near(hidingSpot.position, fortSafetyRadius))
+        while (insidePillowFort != null ? !IsHiding() :
+            (caughtPanel != null ? !Near(hidingSpot.position, fortEscapeRadius) : !Near(hidingSpot.position, fortSafetyRadius)))
         {
             var toPlayer = Vector3.ProjectOnPlane(player.transform.position - santa.position, Vector3.up);
             if (caughtPanel != null && Near(santa.position, catchRadius) && ChasePathIsClear(toPlayer))
@@ -816,6 +821,17 @@ public sealed class SantaArrival : MonoBehaviour
 
     private bool IsHiding()
     {
+        if (insidePillowFort != null)
+        {
+            if (!insidePillowFort.enabled || !insidePillowFort.gameObject.activeInHierarchy || player == null) return false;
+            var playerCapsule = player.GetComponent<CharacterController>();
+            if (playerCapsule == null || !playerCapsule.enabled) return false;
+            // Query the actual trigger shape, including rotation and scale.
+            // This also works after checkpoint teleports without stale enter/exit flags.
+            return Physics.ComputePenetration(insidePillowFort, insidePillowFort.transform.position,
+                insidePillowFort.transform.rotation, playerCapsule, playerCapsule.transform.position,
+                playerCapsule.transform.rotation, out _, out _);
+        }
         if (!Near(hidingSpot.position, hidingRadius)) return false;
         // A proximity radius must not close the entrance while the capsule is
         // still crossing its blocker.
@@ -885,6 +901,13 @@ public sealed class SantaArrival : MonoBehaviour
         Mathf.Abs(player.transform.position.y - target.y) < 1.25f &&
         FlatDistance(player.transform.position, target) <= radius;
     private static float FlatDistance(Vector3 a, Vector3 b) => Vector3.ProjectOnPlane(a - b, Vector3.up).magnitude;
+
+    private IEnumerator PlayFortWarning()
+    {
+        if (fortWarningPlayed) yield break;
+        fortWarningPlayed = true;
+        yield return Say(whisper, whisperDialogue);
+    }
 
     private IEnumerator Say(Block block, Flowchart flowchart = null)
     {
