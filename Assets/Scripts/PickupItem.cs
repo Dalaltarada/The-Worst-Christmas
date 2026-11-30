@@ -36,6 +36,20 @@ public class PickupItem : MonoBehaviour, IInteractable
     public Vector3 heldLocalScale = Vector3.one;
     [Tooltip("Optional torch light toggled with F while this item is held.")]
     public Light heldTorchLight;
+    public bool TorchDisabled { get; private set; }
+    private bool disabledTorchSwitchOn;
+
+    public void DisableTorch()
+    {
+        TorchDisabled = true;
+        if (heldTorchLight != null) heldTorchLight.enabled = false;
+    }
+
+    private void LateUpdate()
+    {
+        // Encounter cleanup must not restore a torch that the story switched off.
+        if (TorchDisabled && heldTorchLight != null) heldTorchLight.enabled = false;
+    }
     [Header("Torch toggle sounds")]
     [SerializeField] private AudioClip torchOnSound;
     [SerializeField] private AudioClip torchOffSound;
@@ -55,6 +69,13 @@ public class PickupItem : MonoBehaviour, IInteractable
     {
         if (isHeld && heldTorchLight != null && Time.timeScale > 0f && Input.GetKeyDown(KeyCode.F))
         {
+            if (TorchDisabled)
+            {
+                // The switch still clicks on/off even though the torch is dead.
+                disabledTorchSwitchOn = !disabledTorchSwitchOn;
+                PlayTorchSwitchSound(disabledTorchSwitchOn);
+                return;
+            }
             bool turnOn = !heldTorchLight.gameObject.activeSelf || !heldTorchLight.enabled;
             heldTorchLight.gameObject.SetActive(true);
             heldTorchLight.enabled = turnOn;
@@ -64,7 +85,7 @@ public class PickupItem : MonoBehaviour, IInteractable
 
     public void PlayTorchChargeSound()
     {
-        if (isHeld && heldTorchLight != null && Time.timeScale > 0f) PlayTorchSwitchSound(true);
+        if (!TorchDisabled && isHeld && heldTorchLight != null && Time.timeScale > 0f) PlayTorchSwitchSound(true);
     }
 
     private void PlayTorchSwitchSound(bool turnOn)

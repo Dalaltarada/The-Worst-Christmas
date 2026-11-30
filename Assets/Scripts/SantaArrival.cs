@@ -206,7 +206,7 @@ public sealed class SantaArrival : MonoBehaviour
         foreach (var light in FindObjectsOfType<Light>())
         {
             if (light.gameObject.scene != gameObject.scene) continue;
-            if (light.GetComponent<PreserveMazeLight>() != null) continue;
+            if (PreserveLightBrightness(light)) continue;
             if (fireplaceAudio != null && FlatDistance(light.transform.position, fireplaceAudio.transform.position) < 0.45f &&
                 light.type == LightType.Point) continue;
             light.intensity *= remainingLightBrightness;
@@ -588,12 +588,17 @@ public sealed class SantaArrival : MonoBehaviour
             RenderSettings.ambientGroundColor = ground * brightness;
             for (int i = 0; i < lights.Length; i++)
                 if (lights[i] != null && lights[i].gameObject.scene == gameObject.scene &&
-                    lights[i].GetComponent<PreserveMazeLight>() == null)
+                    !PreserveLightBrightness(lights[i]))
                     lights[i].intensity = intensities[i] * brightness;
             if (t >= 1f) break;
             yield return null;
         }
     }
+
+    // Spotlights keep their authored brightness through both nightfall and the
+    // maze fade. Ambient light, reflections, fog, and other lights still darken.
+    private static bool PreserveLightBrightness(Light light) =>
+        light.type == LightType.Spot || light.GetComponent<PreserveMazeLight>() != null;
 
     private static void ApplyMazeLighting()
     {

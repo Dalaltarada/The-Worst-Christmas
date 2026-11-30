@@ -14,6 +14,15 @@ public sealed class EndingSequence : MonoBehaviour
     public float eyeOpeningDuration = 5f;
     public AnimationClip seatedAnimation;
     public AnimationClip dadIdleAnimation;
+    [Header("Final pillow fort peek")]
+    [SerializeField] private Transform peekingSanta;
+    [SerializeField] private Transform peekFocus;
+    [SerializeField] private AudioClip peekScareSound;
+    [SerializeField, Min(.01f)] private float peekTurnDuration = .7f;
+    [SerializeField, Min(0f)] private float peekHoldDuration = 1.6f;
+    [SerializeField, Min(.01f)] private float peekRetreatDuration = .4f;
+    [Tooltip("Offset in Santa's tilted local axes: slide back behind the entrance pillow.")]
+    [SerializeField] private Vector3 peekRetreatOffset = new Vector3(0, -.65f, 0);
     private PlayableGraph sittingGraph;
     private PlayableGraph dadGraph;
     private FirstPersonController player;
@@ -36,7 +45,16 @@ public sealed class EndingSequence : MonoBehaviour
     private bool watchingMom = true;
     private Vector3 sleepingEyePosition;
 
-    private void Awake() => CreateUI();
+    private void Awake()
+    {
+        CreateUI();
+        if (peekingSanta == null) return;
+        // Keep the scene-authored sideways pose seen in the reference. The normal
+        // standing/walking controller would change the silhouette at the entrance.
+        foreach (var animator in peekingSanta.GetComponentsInChildren<Animator>(true))
+            animator.enabled = false;
+        peekingSanta.gameObject.SetActive(false);
+    }
 
 #if UNITY_EDITOR
     public void ConfigureSittingAnimation()
@@ -445,8 +463,64 @@ public sealed class EndingSequence : MonoBehaviour
         yield return FadeGift(1, 0, .9f);
         yield return new WaitForSeconds(.4f);
         yield return Play(Dialogue("But I broke you"));
+        yield return PillowFortPeek(reveal);
         stage = 6;
         player.disableMovement = false;
+    }
+
+    private IEnumerator PillowFortPeek(Transform heldBall)
+    {
+        if (peekingSanta == null || peekFocus == null)
+        {
+            Debug.LogError("Ending: assign Santa and his face focus for the final fort peek.", this);
+            yield break;
+        }
+
+        Transform view = Camera.main.transform;
+        Quaternion originalView = view.rotation;
+        Vector3 heldPosition = heldBall.localPosition;
+        Quaternion heldRotation = heldBall.localRotation;
+        Vector3 heldScale = heldBall.localScale;
+        // Only turn the head. Keep the crystal ball at the same world position
+        // and orientation in the stationary hands throughout both head turns.
+        heldBall.SetParent(player.transform, true);
+        Vector3 peekPosition = peekingSanta.position;
+        Vector3 hiddenPosition = peekPosition + peekingSanta.TransformDirection(peekRetreatOffset);
+        Quaternion fortView = Quaternion.LookRotation(peekFocus.position - view.position);
+
+        peekingSanta.gameObject.SetActive(true);
+        yield return TurnEndingView(view, fortView);
+        if (peekScareSound != null) audioSource.PlayOneShot(peekScareSound);
+        yield return new WaitForSeconds(peekHoldDuration);
+        // The reference slides the same tilted pose behind the pillow; it does
+        // not stand up, turn around, or play a walking animation.
+        for (float t = 0; t < peekRetreatDuration; t += Time.deltaTime)
+        {
+            peekingSanta.position = Vector3.Lerp(peekPosition, hiddenPosition,
+                Mathf.SmoothStep(0, 1, t / peekRetreatDuration));
+            yield return null;
+        }
+        peekingSanta.position = hiddenPosition;
+        peekingSanta.gameObject.SetActive(false);
+        yield return new WaitForSeconds(.6f);
+        yield return TurnEndingView(view, originalView);
+        heldBall.SetParent(view, false);
+        heldBall.localPosition = heldPosition;
+        heldBall.localRotation = heldRotation;
+        heldBall.localScale = heldScale;
+        player.SynchronizeScriptedView();
+        player.SuppressJumpUntilReleased();
+    }
+
+    private IEnumerator TurnEndingView(Transform view, Quaternion target)
+    {
+        Quaternion from = view.rotation;
+        for (float t = 0; t < peekTurnDuration; t += Time.deltaTime)
+        {
+            view.rotation = Quaternion.Slerp(from, target, Mathf.SmoothStep(0, 1, t / peekTurnDuration));
+            yield return null;
+        }
+        view.rotation = target;
     }
     private void OnDestroy()
     {

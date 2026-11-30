@@ -142,7 +142,7 @@ public sealed class FaceMonsterEncounter : MonoBehaviour
     private Light HeldTorch()
     {
         var item = pickup != null ? pickup.HeldItem : null;
-        return item != null && item.IsHeld ? item.heldTorchLight : null;
+        return item != null && item.IsHeld && !item.TorchDisabled ? item.heldTorchLight : null;
     }
 
     private bool HasClearPathToPlayer()
