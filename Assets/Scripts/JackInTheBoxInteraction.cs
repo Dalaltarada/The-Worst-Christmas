@@ -18,6 +18,7 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, IInteractable
     [SerializeField] private float closedLidAngle = 102f;
     [SerializeField, Min(0)] private float openingStartTime = 1f / 30f;
     [SerializeField, Min(0)] private float openingEndTime = 2.1f;
+    [SerializeField, Min(.01f)] private float openingDuration = .25f;
     [Header("Music and winding")]
     [SerializeField] private AudioClip music;
     [SerializeField] private AudioClip jumpscareSound;
@@ -30,12 +31,8 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, IInteractable
     [Header("Held view — relative to player camera")]
     [SerializeField] private Vector3 crankViewPosition = new Vector3(0, -.16f, .55f);
     [SerializeField] private Vector3 crankViewRotation = new Vector3(0, 90, 0);
-    [SerializeField] private Vector3 frontViewPosition = new Vector3(0, -.25f, .72f);
-    [SerializeField] private Vector3 frontViewRotation = new Vector3(0, 180, 0);
     [SerializeField, Min(.1f)] private float heldScaleMultiplier = 1;
     [SerializeField, Min(.1f)] private float pickupDuration = .55f;
-    [SerializeField, Min(0)] private float anticipationDelay = 3;
-    [SerializeField, Min(.1f)] private float turnDuration = .75f;
     [SerializeField, Min(.1f)] private float putDownDuration = .5f;
     [SerializeField, Range(0f, 2f)] private float inspectionLightIntensity = .8f;
     [Header("Scene UI")]
@@ -259,30 +256,29 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, IInteractable
         if (windingUI != null) windingUI.SetActive(false);
         Cursor.visible = false;
         if (putDownButton != null) putDownButton.interactable = false;
-        Vector3 start = transform.localPosition;
-        Quaternion rotation = transform.localRotation;
-        for (float elapsed = 0; elapsed < anticipationDelay; elapsed += Time.deltaTime)
-        {
-            float t = Mathf.SmoothStep(0, 1, elapsed / Mathf.Max(.01f, Mathf.Min(turnDuration, anticipationDelay)));
-            transform.localPosition = Vector3.Lerp(start, frontViewPosition, t);
-            transform.localRotation = Quaternion.Slerp(rotation, Quaternion.Euler(frontViewRotation), t);
-            yield return null;
-        }
-        transform.localPosition = frontViewPosition;
-        transform.localRotation = Quaternion.Euler(frontViewRotation);
+        // Music completion puts the closed box back immediately. Keep control
+        // locked until the scare finishes, but never open it in the hands.
+        transform.SetParent(originalParent, true);
+        transform.SetPositionAndRotation(originalPosition, originalRotation);
+        transform.localScale = originalScale;
+        SamplePose();
+        yield return null;
         phase = Phase.Opening;
         animationTime = openingStartTime;
         if (jumpscareSound != null) jumpscareSource.PlayOneShot(jumpscareSound, jumpscareVolume);
         float end = animationClip != null ? Mathf.Clamp(openingEndTime, openingStartTime, animationClip.length) : openingEndTime;
-        while (animationTime < end) { animationTime = Mathf.Min(end, animationTime + Time.deltaTime); yield return null; }
+        for (float elapsed = 0; elapsed < openingDuration; elapsed += Time.deltaTime)
+        {
+            animationTime = Mathf.Lerp(openingStartTime, end, elapsed / Mathf.Max(.01f, openingDuration));
+            yield return null;
+        }
+        animationTime = end;
         completed = true;
-        phase = Phase.Opened;
-        Cursor.visible = true;
-        if (windingUI != null) windingUI.SetActive(true);
-        if (windingControls != null) windingControls.SetActive(false);
-        if (windingProgress != null) windingProgress.gameObject.SetActive(false);
-        if (statusText != null) statusText.text = "LMB to put down";
-        if (putDownButton != null) putDownButton.interactable = true;
+        SamplePose();
+        // Let the scare finish before the hint dialogue takes over.
+        if (jumpscareSource != null)
+            yield return new WaitUntil(() => !jumpscareSource.isPlaying);
+        FinishReturn();
     }
 
     public void PutDown()
@@ -310,6 +306,11 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, IInteractable
         }
         transform.SetPositionAndRotation(originalPosition, originalRotation);
         transform.localScale = originalScale;
+        FinishReturn();
+    }
+
+    private void FinishReturn()
+    {
         RestorePlayer();
         if (completed)
         {

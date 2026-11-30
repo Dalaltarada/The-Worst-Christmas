@@ -9,7 +9,9 @@ public sealed class PenguinJumpscareTrigger : MonoBehaviour
 {
     [SerializeField] private GameObject penguin;
     [SerializeField] private AnimationClip runAnimation;
-    [Tooltip("The model's facing direction in the penguin root's local space.")]
+    [Tooltip("The visible model root. Its rotation may differ from the toy's container.")]
+    [SerializeField] private Transform facingReference;
+    [Tooltip("The model's facing direction in the facing reference's local space (or the penguin root if unassigned).")]
     [SerializeField] private Vector3 localForward = Vector3.forward;
     [SerializeField] private AudioClip jumpscareSound;
     [SerializeField, Range(0f, 1f)] private float volume = 1f;
@@ -57,7 +59,8 @@ public sealed class PenguinJumpscareTrigger : MonoBehaviour
         penguin.transform.SetParent(motionRoot, true);
         foreach (var collider in penguin.GetComponentsInChildren<Collider>()) collider.enabled = false;
         foreach (var body in penguin.GetComponentsInChildren<Rigidbody>()) body.isKinematic = true;
-        Vector3 initialForward = Vector3.ProjectOnPlane(penguin.transform.TransformDirection(localForward), Vector3.up).normalized;
+        Transform facing = facingReference != null ? facingReference : penguin.transform;
+        Vector3 initialForward = Vector3.ProjectOnPlane(facing.TransformDirection(localForward), Vector3.up).normalized;
         Quaternion initialHeading = initialForward.sqrMagnitude > .001f ? Quaternion.LookRotation(initialForward) : Quaternion.identity;
 
         if (runAnimation != null)
@@ -75,10 +78,12 @@ public sealed class PenguinJumpscareTrigger : MonoBehaviour
         while (player != null && elapsed < maximumRunTime)
         {
             Vector3 direction = Vector3.ProjectOnPlane(player.position - motionRoot.position, Vector3.up);
+            if (direction.sqrMagnitude < .000001f) break;
+            Quaternion heading = Quaternion.LookRotation(direction) * Quaternion.Inverse(initialHeading);
+            motionRoot.rotation = heading;
             if (direction.magnitude <= stopDistance) break;
             float step = Mathf.Min(runSpeed * Time.deltaTime, direction.magnitude - stopDistance);
             motionRoot.position += direction.normalized * step;
-            Quaternion heading = Quaternion.LookRotation(direction) * Quaternion.Inverse(initialHeading);
             // Optional fallback for a toy without an assigned animation.
             float bob = runAnimation == null ? Mathf.Abs(Mathf.Sin(elapsed * 19f)) * .055f : 0;
             float lean = runAnimation == null ? Mathf.Sin(elapsed * 19f) * 10f : 0;
