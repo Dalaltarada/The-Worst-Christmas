@@ -5,7 +5,7 @@ using UnityStandardAssets.Characters.FirstPerson;
 
 public static class GameSave
 {
-    public const string FirstScene = "Assets/Scenes/ENVScene.unity";
+    public const string FirstScene = "Assets/Scenes/LogicScene main.unity";
     public const string MenuScene = "Assets/Scenes/Main Menu.unity";
     private const string SaveKey = "checkpoint.v1";
 
