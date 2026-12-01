@@ -12,6 +12,8 @@ public sealed class EndingSequence : MonoBehaviour
     public AudioClip pickupSound, unwrapSound;
     public RuntimeAnimatorController momController, dadController;
     public float eyeOpeningDuration = 5f;
+    [SerializeField] private Text promptTemplate;
+    [SerializeField] private AudioClip getUpSound;
     public AnimationClip seatedAnimation;
     public AnimationClip dadIdleAnimation;
     [Header("Final pillow fort peek")]
@@ -226,12 +228,38 @@ public sealed class EndingSequence : MonoBehaviour
         eyes.rectTransform.anchorMin = Vector2.zero; eyes.rectTransform.anchorMax = Vector2.one;
         eyes.rectTransform.offsetMin = eyes.rectTransform.offsetMax = Vector2.zero;
         eyes.color = Color.black; eyes.raycastTarget = false; eyes.Openness = 0;
-        prompt = new GameObject("Ending Prompt", typeof(RectTransform), typeof(CanvasRenderer)).AddComponent<Text>();
-        prompt.transform.SetParent(canvas.transform, false);
-        prompt.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        prompt.fontSize = 26; prompt.alignment = TextAnchor.MiddleCenter;
-        prompt.rectTransform.anchorMin = new Vector2(0, .1f); prompt.rectTransform.anchorMax = new Vector2(1, .2f);
-        prompt.rectTransform.offsetMin = prompt.rectTransform.offsetMax = Vector2.zero;
+        if (promptTemplate != null)
+        {
+            // Use the same authored task text, layout, and scaling as the main
+            // scene, while keeping it on the ending's overlay above the eyelids.
+            prompt = Instantiate(promptTemplate, canvas.transform, false);
+            var sourceScaler = promptTemplate.GetComponentInParent<CanvasScaler>();
+            if (sourceScaler != null)
+            {
+                var scaler = canvas.GetComponent<CanvasScaler>();
+                scaler.uiScaleMode = sourceScaler.uiScaleMode;
+                scaler.referenceResolution = sourceScaler.referenceResolution;
+                scaler.screenMatchMode = sourceScaler.screenMatchMode;
+                scaler.matchWidthOrHeight = sourceScaler.matchWidthOrHeight;
+                scaler.referencePixelsPerUnit = sourceScaler.referencePixelsPerUnit;
+                scaler.scaleFactor = sourceScaler.scaleFactor;
+            }
+        }
+        else
+        {
+            prompt = new GameObject("Ending Prompt", typeof(RectTransform), typeof(CanvasRenderer)).AddComponent<Text>();
+            prompt.transform.SetParent(canvas.transform, false);
+            prompt.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            prompt.fontSize = 24;
+            prompt.alignment = TextAnchor.MiddleLeft;
+            prompt.rectTransform.anchorMin = prompt.rectTransform.anchorMax = new Vector2(0, 1);
+            prompt.rectTransform.pivot = new Vector2(0, 1);
+            prompt.rectTransform.anchoredPosition = new Vector2(28, -28);
+            prompt.rectTransform.sizeDelta = new Vector2(400, 42);
+        }
+        prompt.name = "Ending Prompt";
+        prompt.text = "";
+        prompt.gameObject.SetActive(true);
         prompt.raycastTarget = false;
         fade = new GameObject("Gift reveal fade", typeof(RectTransform), typeof(CanvasRenderer)).AddComponent<Image>();
         fade.transform.SetParent(canvas.transform, false);
@@ -303,6 +331,7 @@ public sealed class EndingSequence : MonoBehaviour
     private IEnumerator GetUp()
     {
         wakingInBed = false;
+        if (getUpSound != null) audioSource.PlayOneShot(getUpSound);
         prompt.text = "";
         var cc = player.GetComponent<CharacterController>();
         cc.enabled = false;

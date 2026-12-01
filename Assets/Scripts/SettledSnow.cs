@@ -8,7 +8,7 @@ public sealed class SettledSnow : MonoBehaviour
     [SerializeField, Min(.001f)] private float flakeSize = .12f;
     [SerializeField] private Transform house;
     [SerializeField] private bool startWithGroundSnow = true;
-    [SerializeField, Min(.2f)] private float groundSnowGridSize = .65f;
+    [SerializeField, Min(.1f)] private float groundSnowGridSize = .2f;
     private ParticleSystem falling, settled;
     private ParticleSystem.Particle[] particles;
     private Bounds houseBounds;
@@ -77,7 +77,7 @@ public sealed class SettledSnow : MonoBehaviour
         // Build a continuous, already-settled blanket, rather than waiting for
         // tiny individual flakes to cover the lawn over several minutes.
         float step = Mathf.Max(groundSnowGridSize,
-            Mathf.Sqrt(houseBounds.size.x * houseBounds.size.z / 18000f));
+            Mathf.Sqrt(houseBounds.size.x * houseBounds.size.z / 180000f));
         int columns = Mathf.CeilToInt(houseBounds.size.x / step);
         int rows = Mathf.CeilToInt(houseBounds.size.z / step);
         var points = new Vector3[columns + 1, rows + 1];
@@ -99,8 +99,7 @@ public sealed class SettledSnow : MonoBehaviour
             points[x, z] = surfaceHits[nearest].point + Vector3.up * .012f;
             valid[x, z] = true;
         }
-        var vertices = new List<Vector3>();
-        var triangles = new List<int>();
+        var cells = new bool[columns, rows];
         for (int x = 0; x < columns; x++)
         for (int z = 0; z < rows; z++)
         {
@@ -110,13 +109,33 @@ public sealed class SettledSnow : MonoBehaviour
             float low = Mathf.Min(Mathf.Min(a.y,b.y), Mathf.Min(c.y,d.y));
             float high = Mathf.Max(Mathf.Max(a.y,b.y), Mathf.Max(c.y,d.y));
             if (high - low > .25f) continue;
-            int index = vertices.Count;
-            vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
-            triangles.Add(index); triangles.Add(index+1); triangles.Add(index+2);
-            triangles.Add(index); triangles.Add(index+2); triangles.Add(index+3);
+            cells[x,z] = true;
+        }
+        // Shared vertices carry coverage: exposed edges blend into the original
+        // ground instead of showing the rectangular outline of each grid cell.
+        var vertices = new List<Vector3>();
+        var colors = new List<Color>();
+        var triangles = new List<int>();
+        for (int x = 0; x <= columns; x++)
+        for (int z = 0; z <= rows; z++)
+        {
+            vertices.Add(points[x,z]);
+            bool interior = x > 0 && z > 0 && x < columns && z < rows &&
+                cells[x-1,z-1] && cells[x-1,z] && cells[x,z-1] && cells[x,z];
+            colors.Add(new Color(1, 1, 1, interior ? 1f : 0f));
+        }
+        for (int x = 0; x < columns; x++)
+        for (int z = 0; z < rows; z++)
+        {
+            if (!cells[x,z]) continue;
+            int a = x * (rows + 1) + z, b = a + 1;
+            int d = (x + 1) * (rows + 1) + z, c = d + 1;
+            triangles.Add(a); triangles.Add(b); triangles.Add(c);
+            triangles.Add(a); triangles.Add(c); triangles.Add(d);
         }
         groundMesh = new Mesh { name = "Initial outdoor snow blanket", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
         groundMesh.SetVertices(vertices);
+        groundMesh.SetColors(colors);
         groundMesh.SetTriangles(triangles, 0);
         groundMesh.RecalculateNormals();
         groundMesh.RecalculateBounds();
@@ -126,6 +145,7 @@ public sealed class SettledSnow : MonoBehaviour
         blanket.GetComponent<MeshFilter>().sharedMesh = groundMesh;
         groundMaterial = new Material(Resources.Load<Shader>("GroundSnow"));
         blanket.GetComponent<MeshRenderer>().sharedMaterial = groundMaterial;
+        blanket.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
     private void OnParticleCollision(GameObject other)
