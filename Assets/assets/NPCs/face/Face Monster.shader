@@ -4,7 +4,7 @@ Shader "The Worst Christmas/Face Monster"
     {
         _MainTex ("Exact face reference", 2D) = "black" {}
         _FaceRect ("Face placement (centre X, centre Y, width, height)", Vector) = (0, .92, .58, .65)
-        _FaceBrightness ("Face brightness", Range(0, 4)) = 1
+        _FaceBrightness ("Face brightness", Range(0, 8)) = 1
         _FaceRotation ("Face rotation", Range(-180, 180)) = 180
         _Vanish ("Ghost vanish", Range(0, 1)) = 0
         _GhostLift ("Ghost rise (metres)", Float) = .18
@@ -100,12 +100,22 @@ Shader "The Worst Christmas/Face Monster"
                 float angle = radians(_FaceRotation);
                 float2 uv = float2(cos(angle) * projected.x - sin(angle) * projected.y,
                                   sin(angle) * projected.x + cos(angle) * projected.y) + .5;
-                float mask = smoothstep(.35, .7, i.head.z) * smoothstep(-.03, .12, i.head.w);
+                float mask = smoothstep(.35, .7, i.head.z) * smoothstep(.01, .18, i.head.w);
                 float2 border = min(uv, 1 - uv);
-                mask *= smoothstep(0, .025, min(border.x, border.y));
+                mask *= smoothstep(0, .12, min(border.x, border.y));
+                // Keep the sides/back black. Feather an oval around the face
+                // instead of letting the rectangular photo reach the head edge.
+                float faceRadius = length((uv - .5) / float2(.46, .49));
+                mask *= 1 - smoothstep(.65, 1, faceRadius);
                 // The photograph sinks into black before the body unravels.
                 mask *= 1 - smoothstep(0, .32, _Vanish);
-                fixed4 colour = fixed4(tex2D(_MainTex, saturate(uv)).rgb * mask * _FaceBrightness, 1);
+                // Brighten the face texture before masking so the body stays
+                // pure black and the existing soft face boundary is preserved.
+                float3 faceTexture = tex2D(_MainTex, saturate(uv)).rgb;
+                // The reference's nearly-black background must not become grey
+                // when the face exposure is raised.
+                float3 faceColour = saturate(max(0, faceTexture - .04) / .96 * _FaceBrightness);
+                fixed4 colour = fixed4(faceColour * mask, 1);
                 UNITY_APPLY_FOG(i.fogCoord, colour);
                 return colour;
             }

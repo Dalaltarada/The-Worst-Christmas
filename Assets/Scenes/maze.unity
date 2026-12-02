@@ -29088,7 +29088,90 @@ MonoBehaviour:
     BobDuration: 0
     BobAmount: 0
   m_StepInterval: 5
-  m_FootstepSounds: []
+  m_FootstepSounds:
+  - {fileID: 8300000, guid: 21755fc31c92e3d4592bbb1cea50688b, type: 3}
+  - {fileID: 8300000, guid: 6a6288fa915adad408f053c59fdd17e7, type: 3}
+  m_PillowFortFootstepSounds:
+  - {fileID: 8300000, guid: d3b74b8ef8b3c5a49bcc1d2b049cf65c, type: 3}
+  - {fileID: 8300000, guid: 621ebadd5e57d5f42b570472cb3a38f0, type: 3}
+  m_PillowFortMaze: {fileID: 355966438}
+  m_PillowFortCarpets:
+  - {fileID: 13280988}
+  - {fileID: 116337708}
+  - {fileID: 282779734}
+  - {fileID: 288262089}
+  - {fileID: 348763563}
+  - {fileID: 377058115}
+  - {fileID: 434000088}
+  - {fileID: 435892929}
+  - {fileID: 440845409}
+  - {fileID: 474229398}
+  - {fileID: 572203756}
+  - {fileID: 575154662}
+  - {fileID: 609981381}
+  - {fileID: 660451761}
+  - {fileID: 689900559}
+  - {fileID: 695224419}
+  - {fileID: 710648060}
+  - {fileID: 790957180}
+  - {fileID: 858896907}
+  - {fileID: 879771198}
+  - {fileID: 933150820}
+  - {fileID: 994216291}
+  - {fileID: 1027131207}
+  - {fileID: 1155582077}
+  - {fileID: 1255190255}
+  - {fileID: 1351188793}
+  - {fileID: 1358967197}
+  - {fileID: 1369595761}
+  - {fileID: 1425734703}
+  - {fileID: 1487714544}
+  - {fileID: 1528468162}
+  - {fileID: 1585500066}
+  - {fileID: 1641176046}
+  - {fileID: 1925743023}
+  - {fileID: 1936078066}
+  - {fileID: 2094650703}
+  - {fileID: 2098748026}
+  - {fileID: 2138668784}
+  - {fileID: 2146013841}
+  - {fileID: 2146013849}
+  - {fileID: 2146013853}
+  - {fileID: 2146013857}
+  - {fileID: 2146013861}
+  - {fileID: 2146013865}
+  - {fileID: 2146013869}
+  - {fileID: 2146013873}
+  - {fileID: 2146013877}
+  - {fileID: 2146013881}
+  - {fileID: 2146013885}
+  - {fileID: 2146013889}
+  - {fileID: 2146013893}
+  - {fileID: 2146013897}
+  - {fileID: 2146013901}
+  - {fileID: 2146013905}
+  - {fileID: 2146013909}
+  - {fileID: 2146013913}
+  - {fileID: 2146013917}
+  - {fileID: 2146013921}
+  - {fileID: 2146013925}
+  - {fileID: 2146013929}
+  - {fileID: 2146013933}
+  - {fileID: 2146013937}
+  - {fileID: 2146013941}
+  - {fileID: 2146013945}
+  - {fileID: 2146013949}
+  - {fileID: 2146013953}
+  - {fileID: 2146013957}
+  - {fileID: 2146013961}
+  - {fileID: 2146013965}
+  - {fileID: 2146013969}
+  - {fileID: 2146013973}
+  - {fileID: 2146013977}
+  - {fileID: 2146013981}
+  - {fileID: 2146013985}
+  - {fileID: 2146013989}
+  - {fileID: 2146013993}
   m_JumpSound: {fileID: 0}
   m_LandSound: {fileID: 0}
   disableMovement: 0

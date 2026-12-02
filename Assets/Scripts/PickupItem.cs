@@ -3,10 +3,15 @@ using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
 [RequireComponent(typeof(Collider))]
+[CheckpointState("canPickup", "TorchDisabled", "torchToggleLearned", "disabledTorchSwitchOn")]
 public class PickupItem : MonoBehaviour, IInteractable
 {
     [Header("Pickup Settings")]
     public bool canPickup = true;
+    [Tooltip("When assigned, player interaction is available only while this object is active.")]
+    [SerializeField] private GameObject interactionRequiresActiveObject;
+    public bool CanInteract => canPickup &&
+        (interactionRequiresActiveObject == null || interactionRequiresActiveObject.activeInHierarchy);
 
     [Header("Sound Effects")]
     public AudioClip pickupSound;
@@ -32,6 +37,38 @@ public class PickupItem : MonoBehaviour, IInteractable
     public Vector3 heldLocalScale = Vector3.one;
     [Tooltip("Optional torch light toggled with F while this item is held.")]
     public Light heldTorchLight;
+    [SerializeField] private UnityEngine.UI.Text torchTaskLabel;
+    private UnityEngine.UI.Text torchToggleHint;
+    private bool torchToggleLearned;
+    public bool TorchDisabled { get; private set; }
+    private bool disabledTorchSwitchOn;
+
+    public void DisableTorch()
+    {
+        TorchDisabled = true;
+        if (heldTorchLight != null) heldTorchLight.enabled = false;
+    }
+
+    private void LateUpdate()
+    {
+        // Encounter cleanup must not restore a torch that the story switched off.
+        if (TorchDisabled && heldTorchLight != null) heldTorchLight.enabled = false;
+        if (heldTorchLight == null || torchTaskLabel == null) return;
+        bool showHint = CanInteract && !TorchDisabled && !torchToggleLearned;
+        if (showHint && torchToggleHint == null)
+        {
+            torchToggleHint = Instantiate(torchTaskLabel, torchTaskLabel.transform.parent, false);
+            torchToggleHint.name = "Torch toggle instruction";
+            torchToggleHint.text = "Press F to turn the torch on/off";
+            torchToggleHint.raycastTarget = false;
+        }
+        if (torchToggleHint != null)
+        {
+            torchToggleHint.gameObject.SetActive(showHint);
+            torchToggleHint.rectTransform.anchoredPosition = torchTaskLabel.rectTransform.anchoredPosition
+                + (torchTaskLabel.gameObject.activeSelf ? Vector2.down * 48f : Vector2.zero);
+        }
+    }
     [Header("Torch toggle sounds")]
     [SerializeField] private AudioClip torchOnSound;
     [SerializeField] private AudioClip torchOffSound;
@@ -51,7 +88,15 @@ public class PickupItem : MonoBehaviour, IInteractable
     {
         if (isHeld && heldTorchLight != null && Time.timeScale > 0f && Input.GetKeyDown(KeyCode.F))
         {
+            if (TorchDisabled)
+            {
+                // The switch still clicks on/off even though the torch is dead.
+                disabledTorchSwitchOn = !disabledTorchSwitchOn;
+                PlayTorchSwitchSound(disabledTorchSwitchOn);
+                return;
+            }
             bool turnOn = !heldTorchLight.gameObject.activeSelf || !heldTorchLight.enabled;
+            torchToggleLearned = true;
             heldTorchLight.gameObject.SetActive(true);
             heldTorchLight.enabled = turnOn;
             PlayTorchSwitchSound(turnOn);
@@ -60,7 +105,7 @@ public class PickupItem : MonoBehaviour, IInteractable
 
     public void PlayTorchChargeSound()
     {
-        if (isHeld && heldTorchLight != null && Time.timeScale > 0f) PlayTorchSwitchSound(true);
+        if (!TorchDisabled && isHeld && heldTorchLight != null && Time.timeScale > 0f) PlayTorchSwitchSound(true);
     }
 
     private void PlayTorchSwitchSound(bool turnOn)
@@ -170,7 +215,7 @@ public class PickupItem : MonoBehaviour, IInteractable
             );
         }
 
-        if (!canPickup || isHeld)
+        if (!CanInteract || isHeld)
             return;
 
         PickupController controller =

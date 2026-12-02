@@ -27,7 +27,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _FaceRotation: 180
-    - _FaceBrightness: 1
+    - _FaceBrightness: 4.5
     m_Colors:
     - _FaceRect: {r: 0, g: 0.99, b: 0.58, a: 0.65}
   m_BuildTextureStacks: []

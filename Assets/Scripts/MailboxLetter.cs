@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityStandardAssets.Characters.FirstPerson;
 
-public sealed class MailboxLetter : MonoBehaviour, IInteractable
+[CheckpointState("released", "collected")]
+public sealed class MailboxLetter : MonoBehaviour, ICheckpointParticipant, IInteractable
 {
     public const string CheckpointStage = "mailbox-letter-read";
     [Header("Scene objects")]
@@ -308,4 +309,7 @@ public sealed class MailboxLetter : MonoBehaviour, IInteractable
     }
 
     private void OnDestroy() { RestorePaperMesh(); FinishReading(); }
+
+    public bool CanSaveCheckpoint => !reading && (!released || collected || !enabled);
+    public void OnCheckpointRestored() { if (collected) RestoreReadCheckpoint(); }
 }

@@ -4,10 +4,12 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityStandardAssets.Characters.FirstPerson;
 
-public sealed class SantaArrival : MonoBehaviour
+[CheckpointState("checkpointPhase", "checkpointPushes", "checkpointPosition", "checkpointRotation", "santaStartPosition", "santaStartRotation", "started", "nightStarted", "fortWarningPlayed", "explorationStart")]
+public sealed class SantaArrival : MonoBehaviour, ICheckpointParticipant
 {
     [SerializeField] private FirstPersonController player;
     [SerializeField] private Transform hidingSpot;
+    [SerializeField] private BoxCollider insidePillowFort;
     [SerializeField] private Transform santa;
     [SerializeField] private Animator santaAnimator;
     [SerializeField] private Transform fireplaceStandingSpot;
@@ -32,6 +34,8 @@ public sealed class SantaArrival : MonoBehaviour
     [SerializeField] private GameObject[] lightsToTurnOff;
     [SerializeField, Range(0f, 1f)] private float nightBrightness = 0.28f;
     [SerializeField, Range(0f, 1f)] private float remainingLightBrightness = 0.45f;
+    [Tooltip("The scene's starting environment and house lights already use the dark baseline. Nightfall only switches off the designated lamps; the maze still darkens further.")]
+    [SerializeField] private bool startsWithDarkLighting;
     [SerializeField] private Text taskLabel;
 
     [Header("Fungus")]
@@ -107,6 +111,7 @@ public sealed class SantaArrival : MonoBehaviour
     private bool retryRequested;
     private bool started;
     private bool nightStarted;
+    private bool fortWarningPlayed;
     private Camera cutCamera;
     private Vector3 previousCameraPosition;
     private Quaternion previousCameraRotation;
@@ -121,9 +126,13 @@ public sealed class SantaArrival : MonoBehaviour
     private bool headOffsetApplied;
     private Image mazeFade;
     private bool mazeMovementWasLocked;
+    private int checkpointPhase, checkpointPushes;
+    private bool lightingChanging;
+    private Vector3 explorationStart;
 
     private void Awake()
     {
+        if (insidePillowFort != null) insidePillowFort.isTrigger = true;
         santaStartPosition = santa.position;
         santaStartRotation = santa.rotation;
         if (caughtPanel != null) caughtPanel.SetActive(false);
@@ -154,7 +163,7 @@ public sealed class SantaArrival : MonoBehaviour
 
     private void Start()
     {
-        if (testMazeSkyFromStart) StartCoroutine(DarkenFort());
+        if (!GameSave.IsRestoring && testMazeSkyFromStart) StartCoroutine(DarkenFort());
     }
 
     public void BeginEncounter()
@@ -167,6 +176,7 @@ public sealed class SantaArrival : MonoBehaviour
     public IEnumerator StartMazeTestingCheckpoint()
     {
         StopAllCoroutines();
+        checkpointPhase = 8;
         started = true;
         HideTask();
         if (caughtPanel != null) caughtPanel.SetActive(false);
@@ -197,16 +207,20 @@ public sealed class SantaArrival : MonoBehaviour
         foreach (var lightObject in lightsToTurnOff)
             if (lightObject != null) lightObject.SetActive(false);
 
+        if (startsWithDarkLighting) return;
+
         RenderSettings.ambientIntensity *= nightBrightness;
-        RenderSettings.ambientLight *= nightBrightness;
-        RenderSettings.ambientSkyColor *= nightBrightness;
+        // ambientLight and ambientSkyColor alias the same color in Unity.
+        if (RenderSettings.ambientMode == UnityEngine.Rendering.AmbientMode.Flat)
+            RenderSettings.ambientLight *= nightBrightness;
+        else RenderSettings.ambientSkyColor *= nightBrightness;
         RenderSettings.ambientEquatorColor *= nightBrightness;
         RenderSettings.ambientGroundColor *= nightBrightness;
         RenderSettings.reflectionIntensity *= nightBrightness;
         foreach (var light in FindObjectsOfType<Light>())
         {
             if (light.gameObject.scene != gameObject.scene) continue;
-            if (light.GetComponent<PreserveMazeLight>() != null) continue;
+            if (PreserveLightBrightness(light)) continue;
             if (fireplaceAudio != null && FlatDistance(light.transform.position, fireplaceAudio.transform.position) < 0.45f &&
                 light.type == LightType.Point) continue;
             light.intensity *= remainingLightBrightness;
@@ -217,11 +231,13 @@ public sealed class SantaArrival : MonoBehaviour
     {
         BeginNight();
         SetFortBlocked(false);
-        var explorationStart = player.transform.position;
+        if (checkpointPhase == 0) explorationStart = player.transform.position;
+        checkpointPhase = 1;
         yield return new WaitUntil(() =>
             Near(fireplaceStandingSpot.position, livingRoomRadius) &&
             FlatDistance(player.transform.position, explorationStart) >= 0.6f);
 
+        checkpointPhase = 2;
         yield return PlaySound(fireplaceAudio, fireplaceNoise, 0.45f);
         yield return Say(fireplaceLine);
 
@@ -260,12 +276,14 @@ public sealed class SantaArrival : MonoBehaviour
 
         checkpointPosition = player.transform.position;
         checkpointRotation = player.transform.rotation;
+        checkpointPhase = 3;
         if (caughtPanel != null) GameSave.SaveCheckpoint(FortCheckpoint);
         yield return EncounterFromCheckpoint();
     }
 
     public void RestoreFortCheckpoint()
     {
+        fortWarningPlayed = false; // The warning happens after the jumpscare and chase.
         foreach (var intro in FindObjectsOfType<Intro>()) intro.enabled = false;
         foreach (var parents in FindObjectsOfType<ParentsArrival>()) parents.enabled = false;
         foreach (var bed in FindObjectsOfType<GoToBedTask>()) bed.RestoreAfterBedtime();
@@ -314,89 +332,109 @@ public sealed class SantaArrival : MonoBehaviour
     private IEnumerator EncounterFromCheckpoint()
     {
         bool usesWaypoints = arrivalWaypoints != null && arrivalWaypoints.Length > 0;
-        do
+        if (checkpointPhase < 9)
         {
-            caught = false;
-            retryRequested = false;
-            santa.SetPositionAndRotation(santaStartPosition, santaStartRotation);
-            santa.gameObject.SetActive(false);
-            SetFortBlocked(true);
-            yield return PlaySound(doorAudio, doorOpen, 0.55f);
-            yield return PlaySound(doorAudio, doorClose, 0.55f);
-            if (usesWaypoints)
+            do
             {
-                yield return WalkArrivalRoute();
-            }
-            else
-            {
-                santa.gameObject.SetActive(true);
-                yield return MoveSanta(fireplaceStandingSpot.position, arrivalWalkSpeed, 0.08f, 0.48f);
-                santa.rotation = fireplaceStandingSpot.rotation;
-            }
-            SetFortBlocked(false);
-            ShowTask("Task: Go greet Santa");
-            yield return new WaitUntil(() => Near(santa.position, greetingRadius));
-            HideTask();
-            yield return Say(greeting);
+                caught = false;
+                retryRequested = false;
+                if (checkpointPhase <= 4)
+                {
+                    checkpointPhase = 4;
+                    santa.SetPositionAndRotation(santaStartPosition, santaStartRotation);
+                    santa.gameObject.SetActive(false);
+                    SetFortBlocked(true);
+                    yield return PlaySound(doorAudio, doorOpen, 0.55f);
+                    yield return PlaySound(doorAudio, doorClose, 0.55f);
+                    if (usesWaypoints)
+                    {
+                        yield return WalkArrivalRoute();
+                    }
+                    else
+                    {
+                        santa.gameObject.SetActive(true);
+                        yield return MoveSanta(fireplaceStandingSpot.position, arrivalWalkSpeed, 0.08f, 0.48f);
+                        santa.rotation = fireplaceStandingSpot.rotation;
+                    }
+                    SetFortBlocked(false);
+                    checkpointPhase = 5;
+                }
+                if (checkpointPhase <= 5)
+                {
+                    ShowTask("Task: Go greet Santa");
+                    yield return new WaitUntil(() => Near(santa.position, greetingRadius));
+                    HideTask();
+                    checkpointPhase = 6;
+                    yield return Say(greeting);
 
-            if (santaReaction != null) santaAudio.PlayOneShot(santaReaction);
-            yield return TurnSanta();
-            yield return ShowFaceCut();
-            ShowTask("Task: Run back to the pillow fort!");
-            if (caughtPanel == null)
-            {
-                yield return FinishLegacyEncounter();
-                yield break;
-            }
-            yield return new WaitForSeconds(chaseHeadStart);
-            yield return FollowPlayerToFort();
-            if (caught)
-            {
-                HideTask();
-                if (breathingAudio != null) breathingAudio.Stop();
-                player.disableMovement = true;
-                caughtPanel.SetActive(true);
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-                yield return new WaitUntil(() => retryRequested);
-                caughtPanel.SetActive(false);
-                santa.gameObject.SetActive(false);
-                var controller = player.GetComponent<CharacterController>();
-                controller.enabled = false;
-                player.transform.SetPositionAndRotation(checkpointPosition, checkpointRotation);
-                player.BeginCrouchedView(checkpointPosition + checkpointRotation * Vector3.forward, Vector2.zero);
-                controller.enabled = true;
-                Physics.SyncTransforms();
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
-                player.disableMovement = false;
-            }
-        } while (caught);
-
-        HideTask();
-        santa.gameObject.SetActive(false);
-        if (breathingAudio != null) breathingAudio.Stop();
-        player.disableMovement = true;
-        SetFortBlocked(true);
-
-        if (whisperNoise != null && whisperAudio != null && Camera.main != null)
-        {
-            var listener = Camera.main.transform;
-            whisperAudio.transform.position = listener.position - listener.forward * 0.9f;
-            whisperAudio.PlayOneShot(whisperNoise);
+                    if (santaReaction != null) santaAudio.PlayOneShot(santaReaction);
+                    yield return TurnSanta();
+                    yield return ShowFaceCut();
+                    ShowTask("Task: Run back to the pillow fort!");
+                    if (caughtPanel == null)
+                    {
+                        yield return FinishLegacyEncounter();
+                        yield break;
+                    }
+                    yield return new WaitForSeconds(chaseHeadStart);
+                    checkpointPhase = 7;
+                }
+                yield return FollowPlayerToFort();
+                if (caught)
+                {
+                    HideTask();
+                    if (breathingAudio != null) breathingAudio.Stop();
+                    player.disableMovement = true;
+                    caughtPanel.SetActive(true);
+                    Cursor.lockState = CursorLockMode.None;
+                    Cursor.visible = true;
+                    yield return new WaitUntil(() => retryRequested);
+                    caughtPanel.SetActive(false);
+                    santa.gameObject.SetActive(false);
+                    var controller = player.GetComponent<CharacterController>();
+                    controller.enabled = false;
+                    player.transform.SetPositionAndRotation(checkpointPosition, checkpointRotation);
+                    player.BeginCrouchedView(checkpointPosition + checkpointRotation * Vector3.forward, Vector2.zero);
+                    controller.enabled = true;
+                    Physics.SyncTransforms();
+                    Cursor.lockState = CursorLockMode.Locked;
+                    Cursor.visible = false;
+                    player.disableMovement = false;
+                    checkpointPhase = 4;
+                }
+            } while (caught);
         }
-        yield return Say(whisper, whisperDialogue);
-        yield return DarkenFort();
-        pillowFortClose.SetActive(true);
-        yield return TurnPlayerToEntrance();
-        yield return Say(entranceLine);
+
+        if (checkpointPhase < 9)
+        {
+            checkpointPhase = 8;
+            HideTask();
+            santa.gameObject.SetActive(false);
+            if (breathingAudio != null) breathingAudio.Stop();
+            player.disableMovement = true;
+            SetFortBlocked(true);
+
+            if (whisperNoise != null && whisperAudio != null && Camera.main != null)
+            {
+                var listener = Camera.main.transform;
+                whisperAudio.transform.position = listener.position - listener.forward * 0.9f;
+                whisperAudio.PlayOneShot(whisperNoise);
+            }
+            yield return PlayFortWarning();
+            yield return DarkenFort();
+            pillowFortClose.SetActive(true);
+            yield return TurnPlayerToEntrance();
+            yield return Say(entranceLine);
+            checkpointPushes = 0;
+            checkpointPhase = 9;
+        }
         ShowTask("Task: push the pillows away");
         pushPanel.SetActive(true);
-        pushProgress.value = 0f;
+        pushProgress.value = (float)checkpointPushes / requiredPushes;
         const string letters = "QERTFGZXCV";
         int previous = -1;
-        int completedPushes = 0;
-        while (completedPushes < requiredPushes)
+
+        while (checkpointPushes < requiredPushes)
         {
             int next;
             do { next = Random.Range(0, letters.Length); } while (next == previous);
@@ -414,17 +452,20 @@ public sealed class SantaArrival : MonoBehaviour
                     if (Input.GetKeyDown((KeyCode)letter) && (KeyCode)letter != key) wrong = true;
                 if (wrong)
                 {
-                    completedPushes = Mathf.Max(0, completedPushes - 1);
-                    pushProgress.value = (float)completedPushes / requiredPushes;
+                    checkpointPushes = Mathf.Max(0, checkpointPushes - 1);
+                    pushProgress.value = (float)checkpointPushes / requiredPushes;
                 }
                 else correct = Input.GetKeyDown(key);
             }
-            completedPushes++;
-            pushProgress.value = (float)completedPushes / requiredPushes;
+            checkpointPushes++;
+            pushProgress.value = (float)checkpointPushes / requiredPushes;
+            checkpointPhase = 8;
             yield return PushFeedback();
+            checkpointPhase = 9;
         }
         pushPanel.SetActive(false);
         HideTask();
+        checkpointPhase = 11;
         yield return Say(trappedLine);
         if (pillowFortMaze != null) yield return EnterMaze(null);
         player.disableMovement = false;
@@ -459,7 +500,7 @@ public sealed class SantaArrival : MonoBehaviour
             whisperAudio.transform.position = listener.position - listener.forward * 0.9f;
             whisperAudio.PlayOneShot(whisperNoise);
         }
-        yield return Say(whisper, whisperDialogue);
+        yield return PlayFortWarning();
         SetFortBlocked(false);
     }
 
@@ -468,7 +509,8 @@ public sealed class SantaArrival : MonoBehaviour
         int waypointIndex = 0;
         bool running = false;
         Physics.SyncTransforms();
-        while (caughtPanel != null ? !Near(hidingSpot.position, fortEscapeRadius) : !Near(hidingSpot.position, fortSafetyRadius))
+        while (insidePillowFort != null ? !IsHiding() :
+            (caughtPanel != null ? !Near(hidingSpot.position, fortEscapeRadius) : !Near(hidingSpot.position, fortSafetyRadius)))
         {
             var toPlayer = Vector3.ProjectOnPlane(player.transform.position - santa.position, Vector3.up);
             if (caughtPanel != null && Near(santa.position, catchRadius) && ChasePathIsClear(toPlayer))
@@ -544,6 +586,7 @@ public sealed class SantaArrival : MonoBehaviour
         if (mainArea != null) mainArea.SetActive(false);
         if (pillowFortMaze != null) pillowFortMaze.SetActive(true);
         if (mazeGlobalFog != null) mazeGlobalFog.enabled = true;
+        checkpointPhase = 10;
         Physics.SyncTransforms();
         yield break;
     }
@@ -558,6 +601,7 @@ public sealed class SantaArrival : MonoBehaviour
 
     private IEnumerator DarkenFort()
     {
+        lightingChanging = true;
         float ambient = RenderSettings.ambientIntensity;
         float reflection = RenderSettings.reflectionIntensity;
         Color flat = RenderSettings.ambientLight;
@@ -582,18 +626,25 @@ public sealed class SantaArrival : MonoBehaviour
             RenderSettings.fogDensity = Mathf.Lerp(initialFogDensity, fortBlackFogDensity, fogBlend);
             RenderSettings.ambientIntensity = ambient * brightness;
             RenderSettings.reflectionIntensity = reflection * brightness;
-            RenderSettings.ambientLight = flat * brightness;
-            RenderSettings.ambientSkyColor = sky * brightness;
+            if (RenderSettings.ambientMode == UnityEngine.Rendering.AmbientMode.Flat)
+                RenderSettings.ambientLight = flat * brightness;
+            else RenderSettings.ambientSkyColor = sky * brightness;
             RenderSettings.ambientEquatorColor = equator * brightness;
             RenderSettings.ambientGroundColor = ground * brightness;
             for (int i = 0; i < lights.Length; i++)
                 if (lights[i] != null && lights[i].gameObject.scene == gameObject.scene &&
-                    lights[i].GetComponent<PreserveMazeLight>() == null)
+                    !PreserveLightBrightness(lights[i]))
                     lights[i].intensity = intensities[i] * brightness;
             if (t >= 1f) break;
             yield return null;
         }
+        lightingChanging = false;
     }
+
+    // Spotlights keep their authored brightness through both nightfall and the
+    // maze fade. Ambient light, reflections, fog, and other lights still darken.
+    private static bool PreserveLightBrightness(Light light) =>
+        light.type == LightType.Spot || light.GetComponent<PreserveMazeLight>() != null;
 
     private static void ApplyMazeLighting()
     {
@@ -811,6 +862,17 @@ public sealed class SantaArrival : MonoBehaviour
 
     private bool IsHiding()
     {
+        if (insidePillowFort != null)
+        {
+            if (!insidePillowFort.enabled || !insidePillowFort.gameObject.activeInHierarchy || player == null) return false;
+            var playerCapsule = player.GetComponent<CharacterController>();
+            if (playerCapsule == null || !playerCapsule.enabled) return false;
+            // Query the actual trigger shape, including rotation and scale.
+            // This also works after checkpoint teleports without stale enter/exit flags.
+            return Physics.ComputePenetration(insidePillowFort, insidePillowFort.transform.position,
+                insidePillowFort.transform.rotation, playerCapsule, playerCapsule.transform.position,
+                playerCapsule.transform.rotation, out _, out _);
+        }
         if (!Near(hidingSpot.position, hidingRadius)) return false;
         // A proximity radius must not close the entrance while the capsule is
         // still crossing its blocker.
@@ -881,6 +943,13 @@ public sealed class SantaArrival : MonoBehaviour
         FlatDistance(player.transform.position, target) <= radius;
     private static float FlatDistance(Vector3 a, Vector3 b) => Vector3.ProjectOnPlane(a - b, Vector3.up).magnitude;
 
+    private IEnumerator PlayFortWarning()
+    {
+        if (fortWarningPlayed) yield break;
+        fortWarningPlayed = true;
+        yield return Say(whisper, whisperDialogue);
+    }
+
     private IEnumerator Say(Block block, Flowchart flowchart = null)
     {
         bool done = false;
@@ -901,4 +970,15 @@ public sealed class SantaArrival : MonoBehaviour
     }
 
     private void HideTask() => taskLabel.gameObject.SetActive(false);
+
+    // Each resumable phase waits for player input; animations/dialogue finish first.
+    public bool CanSaveCheckpoint => !caught && !lightingChanging && (checkpointPhase == 0 || checkpointPhase == 1 || checkpointPhase == 3 ||
+        checkpointPhase == 5 || checkpointPhase == 7 || checkpointPhase == 9 || checkpointPhase == 10);
+    public void OnCheckpointRestored()
+    {
+        if (!isActiveAndEnabled) return;
+        if (checkpointPhase == 1) StartCoroutine(Encounter());
+        else if (checkpointPhase == 3 || checkpointPhase == 5 || checkpointPhase == 7 || checkpointPhase == 9)
+            StartCoroutine(EncounterFromCheckpoint());
+    }
 }

@@ -1,10 +1,12 @@
 using System.Collections;
 using Fungus;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityStandardAssets.Characters.FirstPerson;
 
-public sealed class CrystalBallInteraction : MonoBehaviour, IInteractable
+[CheckpointState("finished")]
+public sealed class CrystalBallInteraction : MonoBehaviour, ICheckpointParticipant, IInteractable
 {
     [Header("Dialogue and task")]
     [SerializeField] private Flowchart flowchart;
@@ -15,6 +17,7 @@ public sealed class CrystalBallInteraction : MonoBehaviour, IInteractable
     [SerializeField] private AudioClip pickupSound;
     [SerializeField] private AudioClip lookBehindSound;
     [SerializeField] private AudioClip glassBreakingSound;
+    [SerializeField] private AudioClip earRingingSound;
     [SerializeField, Range(0, 1)] private float soundVolume = 1;
     [Header("First-person animation")]
     [SerializeField] private Vector3 heldPosition = new Vector3(0, -.1f, .38f);
@@ -164,7 +167,22 @@ public sealed class CrystalBallInteraction : MonoBehaviour, IInteractable
         rect.offsetMin = rect.offsetMax = Vector2.zero;
         panel.GetComponent<Image>().color = Color.black;
         finished = true;
-        // Hold the blackout and player lock for the next story transition.
+        // Let the glass impact land, then hold black while the ringing plays.
+        yield return new WaitForSeconds(.2f);
+        if (earRingingSound != null)
+        {
+            audioSource.PlayOneShot(earRingingSound, soundVolume);
+            yield return new WaitForSeconds(earRingingSound.length);
+        }
+        else
+        {
+            Debug.LogWarning("Crystal ball: assign the ear-ringing sound.", this);
+            yield return new WaitForSeconds(1f);
+        }
+        // Scene unloading owns cleanup now. Don't run Cancel and restore the old
+        // camera, held item, or cursor while the ending scene initializes.
+        running = false;
+        yield return SceneManager.LoadSceneAsync("Assets/Scenes/ending.unity");
     }
 
     private void Cancel()
@@ -190,5 +208,7 @@ public sealed class CrystalBallInteraction : MonoBehaviour, IInteractable
         running = false;
     }
     private void OnDisable() { Cancel(); }
-}
 
+    public bool CanSaveCheckpoint => !running;
+    public void OnCheckpointRestored() { }
+}
