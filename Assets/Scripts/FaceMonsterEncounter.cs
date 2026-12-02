@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
@@ -38,6 +39,11 @@ public sealed class FaceMonsterEncounter : MonoBehaviour
     private FirstPersonController player;
     private PickupController pickup;
     private ElfMazeNavigation navigation;
+    // Follow the route the detected player actually walked. This keeps distant
+    // pursuit local instead of expanding A* to search the entire maze.
+    private readonly Queue<Vector3> pursuitTrail = new Queue<Vector3>(128);
+    private Vector3 lastPlayerTrailPosition;
+    private const float TrailSpacing = .4f;
     private AudioSource monsterAudio;
     private Light chargedLight;
     private float normalIntensity, normalRange;
@@ -101,6 +107,7 @@ public sealed class FaceMonsterEncounter : MonoBehaviour
             // Nearby faces in adjacent corridors must not claim the encounter through a wall.
             if (!HasClearPathToPlayer()) return;
             active = true;
+            lastPlayerTrailPosition = player.transform.position;
             currentEncounter = this;
             if (chargePanel != null) chargePanel.SetActive(true);
             if (monsterLoop != null) { monsterAudio.clip = monsterLoop; monsterAudio.loop = true; monsterAudio.Play(); }
@@ -122,7 +129,7 @@ public sealed class FaceMonsterEncounter : MonoBehaviour
             CatchPlayer();
             return;
         }
-        Vector3 direction = navigation.Direction(player.transform.position);
+        Vector3 direction = PursuitDirection(player.transform.position);
         direction.y = 0;
         bool moving = direction.sqrMagnitude > .0001f;
         if (moving)
@@ -138,6 +145,41 @@ public sealed class FaceMonsterEncounter : MonoBehaviour
         }
         if (animator != null) animator.speed = moving ? crawlAnimationSpeed : 0;
     }
+
+    private Vector3 PursuitDirection(Vector3 playerPosition)
+    {
+        if (navigation.Clear(transform.position, playerPosition))
+        {
+            // Catch up directly whenever the corridor is open, at any distance.
+            if (pursuitTrail.Count > 0)
+            {
+                pursuitTrail.Clear();
+                navigation.ResetRoute();
+            }
+            lastPlayerTrailPosition = playerPosition;
+            return playerPosition - transform.position;
+        }
+
+        // Retain the last visible position before recording the next corner.
+        if (pursuitTrail.Count == 0) pursuitTrail.Enqueue(lastPlayerTrailPosition);
+        if (Vector3.ProjectOnPlane(playerPosition - lastPlayerTrailPosition, Vector3.up).sqrMagnitude >= TrailSpacing * TrailSpacing)
+        {
+            pursuitTrail.Enqueue(playerPosition);
+            lastPlayerTrailPosition = playerPosition;
+        }
+        bool advanced = false;
+        for (int i = 0; i < 8 && pursuitTrail.Count > 0; i++)
+        {
+            if (Vector3.ProjectOnPlane(pursuitTrail.Peek() - transform.position, Vector3.up).sqrMagnitude > .15f * .15f) break;
+            pursuitTrail.Dequeue();
+            advanced = true;
+        }
+        if (advanced) navigation.ResetRoute();
+        return navigation.Direction(pursuitTrail.Count > 0 ? pursuitTrail.Peek() : playerPosition);
+    }
+
+    private bool WithinChargeRange() => player != null &&
+        Vector3.ProjectOnPlane(player.transform.position - transform.position, Vector3.up).sqrMagnitude <= detectionDistance * detectionDistance;
 
     private Light HeldTorch()
     {
@@ -155,8 +197,8 @@ public sealed class FaceMonsterEncounter : MonoBehaviour
     public void ChargeTorch()
     {
         if (!active || defeated || caught || Time.timeScale <= 0) return;
-        // A pursuing face can round a corner, but torch charge cannot pass through walls.
-        if (!HasClearPathToPlayer()) return;
+        // Pursuit persists at any distance; charging still requires close, clear sight.
+        if (!WithinChargeRange() || !HasClearPathToPlayer()) return;
         Light light = HeldTorch();
         if (light == null) return;
         if (chargedLight != light)
@@ -185,7 +227,8 @@ public sealed class FaceMonsterEncounter : MonoBehaviour
     private void SetChargeUI()
     {
         if (chargeBar != null) chargeBar.SetValueWithoutNotify(ChargeProgress);
-        if (chargeHint != null) chargeHint.text = HeldTorch() == null ? "Pick up your torch — tap E to increase light" : "Tap E to increase light";
+        if (chargeHint != null) chargeHint.text = !WithinChargeRange() ? "Move closer to monster" :
+            HeldTorch() == null ? "Pick up your torch — tap E to increase light" : "Tap E to increase light";
     }
 
     private void Defeat()
