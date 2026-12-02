@@ -7,7 +7,8 @@ using UnityEngine.Animations;
 using UnityEngine.Playables;
 using UnityStandardAssets.Characters.FirstPerson;
 
-public sealed class EndingSequence : MonoBehaviour
+[CheckpointState("stage", "wakingInBed", "watchingMom", "sleepingEyePosition", "standPosition", "standRotation", "standingCameraRotation", "standingCameraPosition")]
+public sealed class EndingSequence : MonoBehaviour, ICheckpointParticipant
 {
     public AudioClip pickupSound, unwrapSound;
     public RuntimeAnimatorController momController, dadController;
@@ -149,7 +150,7 @@ public sealed class EndingSequence : MonoBehaviour
         if (door == null)
             door = LiveObjects.Where(t => t.name == "Door Panel").OrderBy(t => (t.position - bed.center).sqrMagnitude).First().gameObject.AddComponent<DoorInteractable>();
         door.allowPlayerInteraction = false;
-        door.OpenFromScript();
+        if (!GameSave.IsRestoring) door.OpenFromScript();
         var towardBed = Vector3.ProjectOnPlane(bed.center - door.transform.position, Vector3.up).normalized;
         // The scene-authored pose is the greeting destination, including its floor height.
         Camera.main.transform.LookAt(mom.transform.position + Vector3.up * 1.4f);
@@ -174,6 +175,7 @@ public sealed class EndingSequence : MonoBehaviour
         pickupAudioSource.priority = 32;
         pickupAudioSource.loop = false;
         if (pickupSound != null) pickupSound.LoadAudioData();
+        if (GameSave.IsRestoring) yield break;
         var flow = Dialogue("mom morning greet");
         var block = flow.FindBlock("New Block");
         var open = flow.gameObject.AddComponent<EndingOpenEyes>();
@@ -211,7 +213,7 @@ public sealed class EndingSequence : MonoBehaviour
             output.SetSourcePlayable(clip);
             sittingGraph.Play();
         }
-        var headLook = sittingObject.AddComponent<EndingHeadLook>();
+        var headLook = sittingObject.GetComponent<EndingHeadLook>() ?? sittingObject.AddComponent<EndingHeadLook>();
         headLook.target = Camera.main.transform;
         prompt.text = "Press E to get up";
         stage = 1;
@@ -555,5 +557,39 @@ public sealed class EndingSequence : MonoBehaviour
     {
         if (sittingGraph.IsValid()) sittingGraph.Destroy();
         if (dadGraph.IsValid()) dadGraph.Destroy();
+    }
+
+    public bool CanSaveCheckpoint => stage == 1 || stage == 2 || stage == 4 || stage == 6;
+    public void OnCheckpointRestored()
+    {
+        watchingMom = false;
+        eyes.Openness = 1;
+        eyes.gameObject.SetActive(false);
+        fade.gameObject.SetActive(false);
+        mom.gameObject.SetActive(false);
+        seatedMom.gameObject.SetActive(true);
+        if (seatedAnimation != null && !sittingGraph.IsValid())
+        {
+            sittingGraph = PlayableGraph.Create("Ending Mom Sitting");
+            var output = AnimationPlayableOutput.Create(sittingGraph, "Sitting", seatedMom);
+            output.SetSourcePlayable(AnimationClipPlayable.Create(sittingGraph, seatedAnimation));
+            sittingGraph.Play();
+        }
+        var look = seatedMom.GetComponent<EndingHeadLook>() ?? seatedMom.gameObject.AddComponent<EndingHeadLook>();
+        look.target = Camera.main.transform;
+        wakingInBed = stage == 1;
+        player.disableMovement = wakingInBed;
+        player.GetComponent<CharacterController>().enabled = !wakingInBed;
+        prompt.text = wakingInBed ? "Press E to get up" : "";
+        door.allowPlayerInteraction = !wakingInBed;
+        if (present != null && stage < 6) present.GetComponent<EndingPresent>().enabled = stage == 4;
+        if (stage == 6)
+        {
+            Transform reveal = PrepareHeldObject(ball, .28f);
+            reveal.localScale = reveal.GetComponent<EndingHeldSize>().targetScale;
+            reveal.localPosition = new Vector3(0, -.04f, .75f);
+            reveal.localRotation = Quaternion.identity;
+            if (peekingSanta != null) peekingSanta.gameObject.SetActive(false);
+        }
     }
 }

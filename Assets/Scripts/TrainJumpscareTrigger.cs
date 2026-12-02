@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityStandardAssets.Characters.FirstPerson;
 
 [RequireComponent(typeof(BoxCollider))]
+[CheckpointState("triggered")]
 public sealed class TrainJumpscareTrigger : MonoBehaviour
 {
     [SerializeField] private AudioClip jumpscareSound;

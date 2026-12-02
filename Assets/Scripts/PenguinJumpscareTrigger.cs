@@ -5,7 +5,8 @@ using UnityEngine.Playables;
 using UnityStandardAssets.Characters.FirstPerson;
 
 [RequireComponent(typeof(BoxCollider))]
-public sealed class PenguinJumpscareTrigger : MonoBehaviour
+[CheckpointState("triggered")]
+public sealed class PenguinJumpscareTrigger : MonoBehaviour, ICheckpointParticipant
 {
     [SerializeField] private GameObject penguin;
     [SerializeField] private AnimationClip runAnimation;
@@ -108,4 +109,7 @@ public sealed class PenguinJumpscareTrigger : MonoBehaviour
         if (graph.IsValid()) graph.Destroy();
         if (triggered && penguin != null) penguin.SetActive(false);
     }
+
+    public bool CanSaveCheckpoint => !triggered || penguin == null || !penguin.activeSelf;
+    public void OnCheckpointRestored() { if (triggered && penguin != null) penguin.SetActive(false); }
 }

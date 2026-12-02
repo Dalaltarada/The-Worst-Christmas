@@ -6,7 +6,8 @@ using UnityEngine.SceneManagement;
 using UnityStandardAssets.Characters.FirstPerson;
 
 [DefaultExecutionOrder(100)]
-public sealed class FaceMonsterEncounter : MonoBehaviour
+[CheckpointState("active", "defeated", "presses", "chargedLight", "normalIntensity", "normalRange", "lastPlayerTrailPosition", "pursuitTrail")]
+public sealed class FaceMonsterEncounter : MonoBehaviour, ICheckpointParticipant
 {
     [Header("Detection and crawl")]
     [SerializeField] private Animator animator;
@@ -423,5 +424,16 @@ public sealed class FaceMonsterEncounter : MonoBehaviour
         RestoreLightImmediately();
         if (tryAgain != null) tryAgain.onClick.RemoveListener(Retry);
         if (currentEncounter == this) currentEncounter = null;
+    }
+
+    public bool CanSaveCheckpoint => !caught && !retrying && !defeated;
+    public void OnCheckpointRestored()
+    {
+        navigation?.ResetRoute();
+        if (!active || defeated || !gameObject.activeInHierarchy) return;
+        currentEncounter = this;
+        if (chargePanel != null) chargePanel.SetActive(true);
+        if (monsterAudio != null && monsterLoop != null) { monsterAudio.clip = monsterLoop; monsterAudio.loop = true; monsterAudio.Play(); }
+        SetChargeUI();
     }
 }

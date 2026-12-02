@@ -3,7 +3,8 @@ using Fungus;
 using UnityEngine;
 using UnityEngine.Events;
 
-public sealed class ParentsArrival : MonoBehaviour
+[CheckpointState("started", "HasArrived")]
+public sealed class ParentsArrival : MonoBehaviour, ICheckpointParticipant
 {
     [SerializeField] private Transform parents;
     [SerializeField] private Transform startPosition;
@@ -40,7 +41,7 @@ public sealed class ParentsArrival : MonoBehaviour
 
     private void Start()
     {
-        if (playOnStart) BeginArrival();
+        if (!GameSave.IsRestoring && playOnStart) BeginArrival();
     }
 
     // Can also be called by a Fungus Invoke Method command or a gameplay trigger.
@@ -87,4 +88,7 @@ public sealed class ParentsArrival : MonoBehaviour
             onDialogueFinished.Invoke();
         });
     }
+
+    public bool CanSaveCheckpoint => !started || HasArrived;
+    public void OnCheckpointRestored() { }
 }

@@ -2,7 +2,8 @@ using UnityEngine;
 using System.Collections;
 
 [RequireComponent(typeof(AudioSource))]
-public class DoorInteractable : MonoBehaviour, IInteractable
+[CheckpointState("isOpen", "currentAngle", "hingePointWorld", "rotationAxisWorld", "allowPlayerInteraction")]
+public class DoorInteractable : MonoBehaviour, ICheckpointParticipant, IInteractable
 {
     public enum Axis { X, Y, Z }
     public enum HingeEdge { XMinimum, XMaximum, ZMinimum, ZMaximum }
@@ -166,4 +167,7 @@ public class DoorInteractable : MonoBehaviour, IInteractable
         Gizmos.DrawSphere(point, 0.04f);
         Gizmos.DrawLine(point, point + axis * 0.3f);
     }
+
+    public bool CanSaveCheckpoint => !isAnimating;
+    public void OnCheckpointRestored() { isAnimating = false; }
 }

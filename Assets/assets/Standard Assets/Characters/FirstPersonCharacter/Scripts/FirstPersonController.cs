@@ -10,6 +10,7 @@ namespace UnityStandardAssets.Characters.FirstPerson
 {
     [RequireComponent(typeof(CharacterController))]
     [RequireComponent(typeof(AudioSource))]
+    [CheckpointState("disableMovement", "scriptedMovement", "crouchRequested", "crouchCameraDrop", "IsCrouching")]
     public class FirstPersonController : MonoBehaviour
     {
         [Header("Interaction UI")]
@@ -172,7 +173,7 @@ namespace UnityStandardAssets.Characters.FirstPerson
                 Debug.LogWarning("FirstPersonController: Add PickupController to the player to enable carrying items.");
             m_MouseLook.Init(transform, m_Camera.transform);
             SetSensitivity(GameSettings.MouseSensitivity);
-            if (startCrouched)
+            if (startCrouched && !RestoredFromCheckpoint)
                 BeginCrouchedView(m_Camera.transform.position - Vector3.up * (standingHeight - crouchHeight) +
                     transform.forward, Vector2.zero);
 

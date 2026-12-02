@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityStandardAssets.Characters.FirstPerson;
 
 [RequireComponent(typeof(BoxCollider))]
+[CheckpointState("triggered")]
 public sealed class FungusDialogueTrigger : MonoBehaviour
 {
     [SerializeField] private Flowchart flowchart;

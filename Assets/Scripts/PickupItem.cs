@@ -3,6 +3,7 @@ using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
 [RequireComponent(typeof(Collider))]
+[CheckpointState("canPickup", "TorchDisabled", "torchToggleLearned", "disabledTorchSwitchOn")]
 public class PickupItem : MonoBehaviour, IInteractable
 {
     [Header("Pickup Settings")]

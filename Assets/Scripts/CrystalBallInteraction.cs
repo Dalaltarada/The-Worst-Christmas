@@ -5,7 +5,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityStandardAssets.Characters.FirstPerson;
 
-public sealed class CrystalBallInteraction : MonoBehaviour, IInteractable
+[CheckpointState("finished")]
+public sealed class CrystalBallInteraction : MonoBehaviour, ICheckpointParticipant, IInteractable
 {
     [Header("Dialogue and task")]
     [SerializeField] private Flowchart flowchart;
@@ -207,5 +208,7 @@ public sealed class CrystalBallInteraction : MonoBehaviour, IInteractable
         running = false;
     }
     private void OnDisable() { Cancel(); }
-}
 
+    public bool CanSaveCheckpoint => !running;
+    public void OnCheckpointRestored() { }
+}

@@ -5,7 +5,8 @@ using UnityEngine.Events;
 using System.Collections;
 using UnityStandardAssets.Characters.FirstPerson;
 
-public sealed class GoToBedTask : MonoBehaviour
+[CheckpointState("IsActive", "IsComplete", "inBed", "standingPosition", "standingRotation", "standingCameraPosition", "standingCameraRotation", "sleepingEyePosition", "controllerWasEnabled", "previousMovementLock")]
+public sealed class GoToBedTask : MonoBehaviour, ICheckpointParticipant
 {
     [SerializeField] private Text taskLabel;
     [SerializeField] private BedTaskInteractable bedInteraction;
@@ -54,7 +55,7 @@ public sealed class GoToBedTask : MonoBehaviour
         taskLabel.gameObject.SetActive(false);
         bedInteraction.enabled = false;
 #if UNITY_EDITOR
-        if (!testStartAfterAnHourLater) return;
+        if (GameSave.IsRestoring || !testStartAfterAnHourLater) return;
 
         var block = bedDialogue == null ? null : bedDialogue.FindBlock(bedDialogueBlock);
         int commandIndex = block == null ? -1 : block.CommandList.FindIndex(command => command is OpenEyesAfterSleep);
@@ -68,7 +69,6 @@ public sealed class GoToBedTask : MonoBehaviour
         testWakeUpCommandIndex = commandIndex;
         intro.enabled = false;
         parentsArrival.enabled = false;
-        FindObjectOfType<PauseMenu>()?.SuppressTestAutosave();
 #endif
     }
 
@@ -253,5 +253,17 @@ public sealed class GoToBedTask : MonoBehaviour
         StopAllCoroutines();
         RestoreStandingPose();
         FinishOpeningEyes();
+    }
+
+    public bool CanSaveCheckpoint => !openingEyes && (inBed || wakingController == null);
+    public void OnCheckpointRestored()
+    {
+        if (!inBed) return;
+        wakingPlayer = FindObjectOfType<FirstPersonController>();
+        wakingCamera = Camera.main.transform;
+        wakingController = wakingPlayer.GetComponent<CharacterController>();
+        wakingController.enabled = false;
+        wakingPlayer.disableMovement = true;
+        StartCoroutine(GetUp());
     }
 }

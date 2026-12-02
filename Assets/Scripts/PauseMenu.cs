@@ -24,7 +24,6 @@ public sealed class PauseMenu : MonoBehaviour
     [SerializeField] private Text lastSave;
     [SerializeField] private GameObject saveNotice;
     [SerializeField] private RectTransform snowflake;
-    [SerializeField] private bool testAutosave = true;
 
     private bool paused;
     private bool resumeRequested;
@@ -62,16 +61,6 @@ public sealed class PauseMenu : MonoBehaviour
         if (paused) Resume();
     }
 
-    private IEnumerator Start()
-    {
-        if (!testAutosave) yield break;
-        yield return new WaitForSeconds(5f);
-        GameSave.SaveCheckpoint();
-    }
-
-#if UNITY_EDITOR
-    internal void SuppressTestAutosave() => testAutosave = false;
-#endif
 
     private void Update()
     {

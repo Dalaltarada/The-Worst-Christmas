@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityStandardAssets.Characters.FirstPerson;
 
-public sealed class ElfEncounter : MonoBehaviour
+[CheckpointState("active", "finished", "safeTime", "wasSafe")]
+public sealed class ElfEncounter : MonoBehaviour, ICheckpointParticipant
 {
     [SerializeField] private Animator animator;
     [SerializeField] private float detectionDistance = 5, runSpeed = 2.3f, catchDistance = .65f;
@@ -200,6 +201,14 @@ public sealed class ElfEncounter : MonoBehaviour
     }
 
     private void OnDestroy() { if (retryButton != null) retryButton.onClick.RemoveListener(Retry); foreach (var material in fadeMaterials) if (material != null) Destroy(material); }
+
+    public bool CanSaveCheckpoint => !caught && !retrying && !retreating;
+    public void OnCheckpointRestored()
+    {
+        if (player == null) return;
+        previous = player.transform.position;
+        movementDangerUntil = 0;
+        navigation?.ResetRoute();
+        if (active && !finished && elfAudio != null) elfAudio.Play();
+    }
 }
-
-

@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityStandardAssets.Characters.FirstPerson;
 
-public sealed class JackInTheBoxInteraction : MonoBehaviour, IInteractable
+[CheckpointState("phase", "completed", "animationTime", "crankAngle")]
+public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticipant, IInteractable
 {
     private enum Phase { Waiting, PickingUp, Winding, Anticipation, Opening, Opened, Returning, Used }
     [Header("Model animation")]
@@ -397,4 +398,7 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, IInteractable
         phase = completed ? Phase.Used : Phase.Waiting;
     }
     private void OnDestroy() { if (putDownButton != null) putDownButton.onClick.RemoveListener(PutDown); }
+
+    public bool CanSaveCheckpoint => phase == Phase.Waiting || phase == Phase.Used;
+    public void OnCheckpointRestored() { if (lid != null) SamplePose(); }
 }
