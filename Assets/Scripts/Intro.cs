@@ -32,6 +32,7 @@ public sealed class Intro : MonoBehaviour
 
     private IEnumerator Start()
     {
+        PauseMenu.StyleNotificationPanel(controls);
         if (player.RestoredFromCheckpoint) yield break;
         arrival.Arrived += ShowArrival;
         arrival.DialogueFinished += HideTask;

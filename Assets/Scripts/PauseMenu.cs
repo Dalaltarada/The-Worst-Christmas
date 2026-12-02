@@ -90,6 +90,7 @@ public sealed class PauseMenu : MonoBehaviour
 
     private void StyleMenu()
     {
+        StyleNotificationPanel(saveNotice);
         // Render through the gameplay camera so its existing Darkbringer pass
         // processes the UI along with the scene (overlay canvases bypass it).
         var uiCanvas = overlay.GetComponentInParent<Canvas>(true);
@@ -173,6 +174,39 @@ public sealed class PauseMenu : MonoBehaviour
         var panelImage = panel.GetComponent<Image>();
         panelImage.color = new Color(.38f, .015f, .025f, .15f);
         panelImage.raycastTarget = false;
+    }
+
+    public static void StyleNotificationPanel(GameObject panel)
+    {
+        if (panel == null) return;
+        var background = panel.GetComponent<Image>();
+        if (background != null) background.color = new Color(.38f, .015f, .025f, .15f);
+        var canvas = panel.GetComponentInParent<Canvas>(true);
+        if (canvas == null) return;
+        canvas = canvas.rootCanvas;
+        // Keep notifications outside the pause canvas, which renders through
+        // the camera. Overlay rendering bypasses its Darkbringer effect.
+        var root = new GameObject(panel.name + " Overlay", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        root.layer = panel.layer;
+        var notificationCanvas = root.GetComponent<Canvas>();
+        notificationCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        notificationCanvas.sortingOrder = canvas.sortingOrder;
+        notificationCanvas.targetDisplay = canvas.targetDisplay;
+        var sourceScaler = canvas.GetComponent<CanvasScaler>();
+        var scaler = root.GetComponent<CanvasScaler>();
+        if (sourceScaler != null)
+        {
+            scaler.uiScaleMode = sourceScaler.uiScaleMode;
+            scaler.scaleFactor = sourceScaler.scaleFactor;
+            scaler.referenceResolution = sourceScaler.referenceResolution;
+            scaler.screenMatchMode = sourceScaler.screenMatchMode;
+            scaler.matchWidthOrHeight = sourceScaler.matchWidthOrHeight;
+            scaler.referencePixelsPerUnit = sourceScaler.referencePixelsPerUnit;
+            scaler.physicalUnit = sourceScaler.physicalUnit;
+            scaler.fallbackScreenDPI = sourceScaler.fallbackScreenDPI;
+            scaler.defaultSpriteDPI = sourceScaler.defaultSpriteDPI;
+        }
+        panel.transform.SetParent(root.transform, false);
     }
 
     private static void Place(RectTransform rect, float x, float y, float width, float height)

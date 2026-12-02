@@ -36,6 +36,9 @@ public class PickupItem : MonoBehaviour, IInteractable
     public Vector3 heldLocalScale = Vector3.one;
     [Tooltip("Optional torch light toggled with F while this item is held.")]
     public Light heldTorchLight;
+    [SerializeField] private UnityEngine.UI.Text torchTaskLabel;
+    private UnityEngine.UI.Text torchToggleHint;
+    private bool torchToggleLearned;
     public bool TorchDisabled { get; private set; }
     private bool disabledTorchSwitchOn;
 
@@ -49,6 +52,21 @@ public class PickupItem : MonoBehaviour, IInteractable
     {
         // Encounter cleanup must not restore a torch that the story switched off.
         if (TorchDisabled && heldTorchLight != null) heldTorchLight.enabled = false;
+        if (heldTorchLight == null || torchTaskLabel == null) return;
+        bool showHint = CanInteract && !TorchDisabled && !torchToggleLearned;
+        if (showHint && torchToggleHint == null)
+        {
+            torchToggleHint = Instantiate(torchTaskLabel, torchTaskLabel.transform.parent, false);
+            torchToggleHint.name = "Torch toggle instruction";
+            torchToggleHint.text = "Press F to turn the torch on/off";
+            torchToggleHint.raycastTarget = false;
+        }
+        if (torchToggleHint != null)
+        {
+            torchToggleHint.gameObject.SetActive(showHint);
+            torchToggleHint.rectTransform.anchoredPosition = torchTaskLabel.rectTransform.anchoredPosition
+                + (torchTaskLabel.gameObject.activeSelf ? Vector2.down * 48f : Vector2.zero);
+        }
     }
     [Header("Torch toggle sounds")]
     [SerializeField] private AudioClip torchOnSound;
@@ -77,6 +95,7 @@ public class PickupItem : MonoBehaviour, IInteractable
                 return;
             }
             bool turnOn = !heldTorchLight.gameObject.activeSelf || !heldTorchLight.enabled;
+            torchToggleLearned = true;
             heldTorchLight.gameObject.SetActive(true);
             heldTorchLight.enabled = turnOn;
             PlayTorchSwitchSound(turnOn);
