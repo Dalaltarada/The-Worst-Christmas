@@ -15,6 +15,7 @@ public class MainMenu : MonoBehaviour
     [SerializeField] private Button settingsBack;
     [SerializeField] private Button creditsBack;
     [SerializeField] private SettingsPanel settingsControls;
+    [SerializeField] private GameObject sceneTitleCanvas;
     [Header("TV presentation")]
     [SerializeField] private Transform televisionScreen;
     [SerializeField] private Font televisionFont;
@@ -58,10 +59,13 @@ public class MainMenu : MonoBehaviour
         GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3;
         // This cube is the old luminous screen. The UI supplies its replacement.
         televisionScreen.GetComponent<Renderer>().enabled = false;
-        // Remove the two old home-page title lines and use the whole screen
-        // for large, evenly spaced controls.
+        // The title belongs in the open room space beside the TV, not on its
+        // screen with the menu buttons.
         foreach (var label in home.GetComponentsInChildren<Text>(true))
-            if (label.GetComponentInParent<Button>() == null) label.gameObject.SetActive(false);
+        {
+            if (label.GetComponentInParent<Button>() != null) continue;
+            label.gameObject.SetActive(false);
+        }
         var homeButtons = new[] { start, resume, openSettings, openCredits, quit };
         settings.transform.localScale = Vector3.one * 1.12f;
         foreach (var caption in settings.GetComponentsInChildren<Text>(true))
@@ -267,6 +271,7 @@ public class MainMenu : MonoBehaviour
         home.SetActive(panel == home);
         settings.SetActive(panel == settings);
         credits.SetActive(panel == credits);
+        if (sceneTitleCanvas != null) sceneTitleCanvas.SetActive(panel == home);
         EventSystem.current.SetSelectedGameObject(focus.gameObject);
     }
 

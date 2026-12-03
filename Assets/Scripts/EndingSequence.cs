@@ -54,6 +54,8 @@ public sealed class EndingSequence : MonoBehaviour, ICheckpointParticipant
     private int stage;
     private bool wakingInBed = true;
     private bool watchingMom = true;
+    private bool eyesOpening;
+    private bool eyesOpened;
     private Vector3 sleepingEyePosition;
 
     private void Awake()
@@ -231,8 +233,17 @@ public sealed class EndingSequence : MonoBehaviour, ICheckpointParticipant
     {
         var canvas = new GameObject("Ending UI", typeof(Canvas), typeof(CanvasScaler)).GetComponent<Canvas>();
         canvas.transform.SetParent(transform);
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 100; // Above scene UI; the dialogue canvases render at 110.
+        // Render through the gameplay camera so the pause menu can layer above
+        // the eyelids using canvas sorting order.
+        canvas.renderMode = RenderMode.ScreenSpaceCamera;
+        canvas.worldCamera = Camera.main;
+        canvas.planeDistance = Camera.main != null ? Camera.main.nearClipPlane + .02f : 1f;
+        canvas.overrideSorting = true;
+        canvas.sortingOrder = 100; // Dialogue canvases render at 110; pause menu renders above both.
+        var promptCanvas = new GameObject("Ending Task Overlay", typeof(Canvas), typeof(CanvasScaler)).GetComponent<Canvas>();
+        promptCanvas.transform.SetParent(transform);
+        promptCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        promptCanvas.sortingOrder = 101;
         eyes = new GameObject("Ending Eyelids", typeof(RectTransform), typeof(CanvasRenderer)).AddComponent<EyeOpeningGraphic>();
         eyes.transform.SetParent(canvas.transform, false);
         eyes.rectTransform.anchorMin = Vector2.zero; eyes.rectTransform.anchorMax = Vector2.one;
@@ -242,11 +253,13 @@ public sealed class EndingSequence : MonoBehaviour, ICheckpointParticipant
         {
             // Use the same authored task text, layout, and scaling as the main
             // scene, while keeping it on the ending's overlay above the eyelids.
-            prompt = Instantiate(promptTemplate, canvas.transform, false);
+            // Keep task text outside the camera image effect; only the eyelids
+            // and scene fades belong on the camera-rendered canvas.
+            prompt = Instantiate(promptTemplate, promptCanvas.transform, false);
             var sourceScaler = promptTemplate.GetComponentInParent<CanvasScaler>();
             if (sourceScaler != null)
             {
-                var scaler = canvas.GetComponent<CanvasScaler>();
+                var scaler = promptCanvas.GetComponent<CanvasScaler>();
                 scaler.uiScaleMode = sourceScaler.uiScaleMode;
                 scaler.referenceResolution = sourceScaler.referenceResolution;
                 scaler.screenMatchMode = sourceScaler.screenMatchMode;
@@ -258,7 +271,7 @@ public sealed class EndingSequence : MonoBehaviour, ICheckpointParticipant
         else
         {
             prompt = new GameObject("Ending Prompt", typeof(RectTransform), typeof(CanvasRenderer)).AddComponent<Text>();
-            prompt.transform.SetParent(canvas.transform, false);
+            prompt.transform.SetParent(promptCanvas.transform, false);
             prompt.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
             prompt.fontSize = 24;
             prompt.alignment = TextAnchor.MiddleLeft;
@@ -282,16 +295,23 @@ public sealed class EndingSequence : MonoBehaviour, ICheckpointParticipant
 
     public IEnumerator OpenEyes()
     {
+        // Fungus or checkpoint restoration can request this again; never restart
+        // an opening animation that has already completed or is in progress.
+        if (eyesOpened || eyesOpening) yield break;
+        eyesOpening = true;
         eyes.gameObject.SetActive(true);
         eyes.Openness = 0;
         foreach (var dialog in LiveObjects.Select(t => t.GetComponent<SayDialog>()).Where(d => d != null && d.name.Contains("Black Screen")))
             dialog.gameObject.SetActive(false);
         SayDialog.ActiveSayDialog = Named("SayDialog Kid").GetComponent<SayDialog>();
-        yield return new WaitForSeconds(.35f);
-        for (float t = 0; t < eyeOpeningDuration; t += Time.deltaTime)
-        { eyes.Openness = Mathf.SmoothStep(0, 1, t / eyeOpeningDuration); yield return null; }
+        yield return new WaitForSecondsRealtime(.35f);
+        float duration = Mathf.Max(.01f, eyeOpeningDuration);
+        for (float elapsed = 0; elapsed < duration; elapsed += Time.unscaledDeltaTime)
+        { eyes.Openness = Mathf.SmoothStep(0, 1, elapsed / duration); yield return null; }
         eyes.Openness = 1;
         eyes.gameObject.SetActive(false);
+        eyesOpened = true;
+        eyesOpening = false;
     }
 
     private void LateUpdate()
@@ -679,6 +699,8 @@ public sealed class EndingSequence : MonoBehaviour, ICheckpointParticipant
     public void OnCheckpointRestored()
     {
         watchingMom = false;
+        eyesOpening = false;
+        eyesOpened = true;
         eyes.Openness = 1;
         eyes.gameObject.SetActive(false);
         fade.gameObject.SetActive(false);

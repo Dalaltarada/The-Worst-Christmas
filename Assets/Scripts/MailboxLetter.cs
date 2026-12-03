@@ -37,6 +37,8 @@ public sealed class MailboxLetter : MonoBehaviour, ICheckpointParticipant, IInte
     [SerializeField] private Image interactionPrompt;
     private Material readingMaterial;
     private Material[] paperMaterials;
+    private Material readPaperMaterial;
+    private RenderTexture readPaperTexture;
     [SerializeField] private Vector3 readPosition = new Vector3(0, -.025f, .43f);
     [SerializeField] private Vector3 readRotation = new Vector3(0, 90, -4);
     [SerializeField, Min(.05f)] private float readSize = .3f;
@@ -66,9 +68,39 @@ public sealed class MailboxLetter : MonoBehaviour, ICheckpointParticipant, IInte
 
     public void Interact()
     {
-        if (released || paper == null || floorDestination == null || Time.timeScale <= 0f) return;
+        if (released || paper == null || floorDestination == null || Time.timeScale <= 0f ||
+            !HasMailboxLineOfSight(Camera.main)) return;
         released = true;
         StartCoroutine(ReleasePaper());
+    }
+
+    private bool HasMailboxLineOfSight(Camera camera)
+    {
+        if (camera == null) return false;
+        Collider target = GetComponent<Collider>();
+        if (target == null) target = GetComponentInChildren<Collider>();
+        if (target == null) return false;
+
+        Vector3 origin = camera.transform.position;
+        Vector3 targetPoint = target.bounds.center;
+        Vector3 toTarget = targetPoint - origin;
+        float distance = toTarget.magnitude;
+        if (distance <= 0.001f) return true;
+
+        var playerController = camera.GetComponentInParent<FirstPersonController>();
+        RaycastHit[] hits = Physics.RaycastAll(origin, toTarget / distance, distance + 0.02f,
+            ~0, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        foreach (var hit in hits)
+        {
+            if (hit.collider == null) continue;
+            if (playerController != null && hit.collider.transform.IsChildOf(playerController.transform)) continue;
+            if (hit.collider.GetComponent<InteractionRayPassthrough>() != null) continue;
+
+            // The mailbox (or its paper child) must be the first solid object on the view ray.
+            return hit.collider.transform == transform || hit.collider.transform.IsChildOf(transform);
+        }
+        return false;
     }
 
     private IEnumerator ReleasePaper()
@@ -131,7 +163,8 @@ public sealed class MailboxLetter : MonoBehaviour, ICheckpointParticipant, IInte
 
     public void CollectPaper()
     {
-        if (!released || collected || paperInteraction == null || !paperInteraction.enabled || Time.timeScale <= 0) return;
+        if (!released || collected || paperInteraction == null || !paperInteraction.enabled || Time.timeScale <= 0 ||
+            !HasMailboxLineOfSight(Camera.main)) return;
         var camera = Camera.main;
         player = FindObjectOfType<FirstPersonController>();
         if (camera == null || player == null) return;
@@ -188,6 +221,9 @@ public sealed class MailboxLetter : MonoBehaviour, ICheckpointParticipant, IInte
         paper.localRotation = Quaternion.Euler(readRotation);
         paper.localScale = targetScale;
         BuildReadUI();
+        // From this point on the letter is presented as screen UI, so it cannot
+        // clip through the floor or nearby maze geometry while being read.
+        paper.gameObject.SetActive(false);
         yield return new WaitForSeconds(.35f);
         while (Time.timeScale <= 0 || !Input.GetMouseButtonDown(0)) yield return null;
         FinishReading();
@@ -215,6 +251,72 @@ public sealed class MailboxLetter : MonoBehaviour, ICheckpointParticipant, IInte
         var image = panel.GetComponent<Image>(); image.color = new Color(.025f, .02f, .015f, .88f); image.raycastTarget = false;
         AddText(panel.transform, "Letter", message, 36, new Vector2(24, 52), new Vector2(-24, -12));
         AddText(panel.transform, "Close hint", "LMB — put away", 22, new Vector2(24, 10), new Vector2(-24, -140));
+
+        var paperImageObject = new GameObject("Paper Image", typeof(RectTransform), typeof(RawImage));
+        paperImageObject.transform.SetParent(readUI.transform, false);
+        var paperRect = paperImageObject.GetComponent<RectTransform>();
+        paperRect.anchorMin = new Vector2(.36f, .27f);
+        paperRect.anchorMax = new Vector2(.64f, .79f);
+        paperRect.offsetMin = paperRect.offsetMax = Vector2.zero;
+        var paperImage = paperImageObject.GetComponent<RawImage>();
+        var darkbringer = FindObjectOfType<Picturesque.Darkbringer.DarkbringerEffect>();
+        var paperRenderer = paper != null ? paper.GetComponent<Renderer>() : null;
+        Texture2D paperTexture = paperRenderer != null && paperRenderer.sharedMaterial != null
+            ? paperRenderer.sharedMaterial.mainTexture as Texture2D
+            : null;
+        if (paperTexture != null)
+        {
+            if (darkbringer != null && darkbringer.sha != null)
+            {
+                readPaperMaterial = new Material(darkbringer.sha);
+                ConfigureReadPaperMaterial(darkbringer);
+                readPaperTexture = new RenderTexture(paperTexture.width, paperTexture.height, 0, RenderTextureFormat.ARGB32)
+                {
+                    name = "Darkbringer Mailbox Paper UI",
+                    filterMode = FilterMode.Point
+                };
+                readPaperTexture.Create();
+                Graphics.Blit(paperTexture, readPaperTexture, readPaperMaterial);
+                paperImage.texture = readPaperTexture;
+            }
+            else
+            {
+                paperImage.texture = paperTexture;
+            }
+            paperImage.color = Color.white;
+        }
+        else
+        {
+            paperImage.texture = Texture2D.whiteTexture;
+            paperImage.color = new Color(.82f, .77f, .64f, 1f);
+        }
+        paperImage.raycastTarget = false;
+    }
+
+    private void ConfigureReadPaperMaterial(Picturesque.Darkbringer.DarkbringerEffect effect)
+    {
+        readPaperMaterial.SetTexture("_BayerTex", effect.bayerTexture);
+        if (effect.mat != null && effect.mat.HasProperty("_Lut2D"))
+            readPaperMaterial.SetTexture("_Lut2D", effect.mat.GetTexture("_Lut2D"));
+
+        readPaperMaterial.SetFloat("_ScaleRG", 0.05859375f);
+        readPaperMaterial.SetFloat("_Dim", 16f);
+        readPaperMaterial.SetFloat("_Offset", 0.001953125f);
+        readPaperMaterial.SetFloat("_HORLINES", effect.HorizontalLines ? 1f : 0f);
+        readPaperMaterial.SetFloat("_VERTLINES", effect.VerticalLines ? 1f : 0f);
+        readPaperMaterial.SetFloat("_BIT1", effect.OneBitColor ? 1f : 0f);
+        readPaperMaterial.SetFloat("_DITHER", effect.Dithering ? 1f : 0f);
+        readPaperMaterial.SetFloat("_PALETTE", effect.Paletting ? 1f : 0f);
+        // A paper image is not the full screen, so keep its whole texture in frame.
+        readPaperMaterial.SetFloat("_ARC", 0f);
+        readPaperMaterial.SetFloat("_CSIZE", effect.CustomScreenSize ? 1f : 0f);
+        readPaperMaterial.SetFloat("_LinesMult", effect.LinesMult);
+        readPaperMaterial.SetFloat("_ColorBleed", effect.ColorBleed);
+        readPaperMaterial.SetFloat("_ColorShift", effect.ColorShift);
+        readPaperMaterial.SetVector("_ScreenSize", new Vector4(160f, 200f, 0f, 0f));
+        readPaperMaterial.SetVector("_Stretching", new Vector4(1f, 1f, 0f, 0f));
+        readPaperMaterial.SetFloat("_ShadowLift", effect.ShadowLift);
+        readPaperMaterial.SetFloat("_Saturation", effect.Saturation);
     }
 
     private void AddText(Transform parent, string name, string value, int size, Vector2 min, Vector2 max)
@@ -236,6 +338,14 @@ public sealed class MailboxLetter : MonoBehaviour, ICheckpointParticipant, IInte
         if (!reading) return;
         reading = false;
         if (readUI != null) Destroy(readUI);
+        if (readPaperMaterial != null) Destroy(readPaperMaterial);
+        readPaperMaterial = null;
+        if (readPaperTexture != null)
+        {
+            readPaperTexture.Release();
+            Destroy(readPaperTexture);
+            readPaperTexture = null;
+        }
         if (paper != null)
         {
             if (paperMaterials != null) paper.GetComponent<Renderer>().sharedMaterials = paperMaterials;

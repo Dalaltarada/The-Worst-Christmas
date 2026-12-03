@@ -66,7 +66,7 @@ public sealed class FaceMonsterEncounter : MonoBehaviour, ICheckpointParticipant
 
     private void Awake()
     {
-        if (chargePanel != null) chargePanel.SetActive(false);
+        if (chargePanel != null && currentEncounter == null) chargePanel.SetActive(false);
         if (loseScreen != null) loseScreen.SetActive(false);
         if (tryAgain != null) tryAgain.onClick.AddListener(Retry);
         visuals = GetComponentsInChildren<Renderer>(true);
@@ -390,7 +390,7 @@ public sealed class FaceMonsterEncounter : MonoBehaviour, ICheckpointParticipant
         if (caught || defeated) return;
         caught = true;
         RestoreLightImmediately();
-        if (chargePanel != null) chargePanel.SetActive(false);
+        if (currentEncounter == this && chargePanel != null) chargePanel.SetActive(false);
         if (monsterAudio != null) monsterAudio.Stop();
         if (vanishSmoke != null) vanishSmoke.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         if (animator != null) animator.speed = 0;
@@ -413,10 +413,11 @@ public sealed class FaceMonsterEncounter : MonoBehaviour, ICheckpointParticipant
     private void OnDisable()
     {
         RestoreLightImmediately();
-        if (chargePanel != null) chargePanel.SetActive(false);
+        bool ownedChargePanel = currentEncounter == this;
+        if (ownedChargePanel && chargePanel != null) chargePanel.SetActive(false);
         if (monsterAudio != null) monsterAudio.Stop();
         if (vanishSmoke != null) vanishSmoke.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-        if (currentEncounter == this) currentEncounter = null;
+        if (ownedChargePanel) currentEncounter = null;
     }
 
     private void OnDestroy()

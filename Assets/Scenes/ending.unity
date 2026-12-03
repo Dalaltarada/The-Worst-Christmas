@@ -6808,6 +6808,42 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: -6295194876744970011, guid: 1c565e267396bea4d84988ea55d18f29, type: 3}
+--- !u!21 &232167295
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hidden/DarkBringerRefined_1_2
+  m_Shader: {fileID: 4800000, guid: 99d80d0fdb7c6724c89e77d81bbc026a, type: 3}
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BayerTex:
+        m_Texture: {fileID: 2800000, guid: eac7505667530464e91debe0b4a8492b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Lut2D:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats: []
+    m_Colors: []
+  m_BuildTextureStacks: []
 --- !u!1 &232430913
 GameObject:
   m_ObjectHideFlags: 0
@@ -7481,7 +7517,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sha: {fileID: 4800000, guid: 99d80d0fdb7c6724c89e77d81bbc026a, type: 3}
-  mat: {fileID: 761321197}
+  mat: {fileID: 232167295}
   flatLut: {fileID: 2800000, guid: b536a29ef1c463b4a894cf616766d37b, type: 3}
   bayerTexture: {fileID: 2800000, guid: eac7505667530464e91debe0b4a8492b, type: 3}
   ColorBleed: 0.332
@@ -18986,42 +19022,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 761210287}
   m_Mesh: {fileID: -1460439944263870538, guid: c58c22452b1e4dd4f9bae8a8085f6281, type: 2}
---- !u!21 &761321197
-Material:
-  serializedVersion: 8
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Hidden/DarkBringerRefined_1_2
-  m_Shader: {fileID: 4800000, guid: 99d80d0fdb7c6724c89e77d81bbc026a, type: 3}
-  m_ValidKeywords: []
-  m_InvalidKeywords: []
-  m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
-  m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
-  stringTagMap: {}
-  disabledShaderPasses: []
-  m_SavedProperties:
-    serializedVersion: 3
-    m_TexEnvs:
-    - _BayerTex:
-        m_Texture: {fileID: 2800000, guid: eac7505667530464e91debe0b4a8492b, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _Lut2D:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _MainTex:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    m_Ints: []
-    m_Floats: []
-    m_Colors: []
-  m_BuildTextureStacks: []
 --- !u!1 &761732816 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8385400266401927162, guid: d2e6900accee744419a36cdf3f8f1629, type: 3}
@@ -22614,8 +22614,8 @@ MonoBehaviour:
   peekRetreatDuration: 0.4
   peekRetreatOffset: {x: 0, y: -0.65, z: 0}
   creditsText: "THANK YOU FOR PLAYING!\n\nTHE WORST CHRISTMAS\n\nA GAME BY\nGhost
-    Mushroom Studio\n\nDEVELOPMENT & GAME DESIGN\nDalal\n\nENVIRONMENT DESIGN & MUSIC\nFuiccix\n\nPLAYTESTERS\n\n\nSPECIAL
-    THANKS\n\nMaxwell - Senior Cat Operations Manager\n\n\nASSET CREDITS\n\nSound
+    Mushroom Studio\n\nDEVELOPMENT & GAME DESIGN\nDalal\n\nENVIRONMENT DESIGN & MUSIC\nFuiccix\n\nPLAYTESTERS\nMR.
+    X\n\nSPECIAL THANKS\n\nMaxwell - Senior Cat Operations Manager\n\n\nASSET CREDITS\n\nSound
     Effects: pixabay.com\n3D Models: sketchfab.com\n\n\nThank you for being part
     of our\n?????????????????!\n\nMore games are coming soon!\n\n\xA9 2026 Ghost
     Mushroom Studio"
@@ -33666,6 +33666,7 @@ GameObject:
   - component: {fileID: 1361320094}
   - component: {fileID: 1361320096}
   - component: {fileID: 1361320095}
+  - component: {fileID: 1361320097}
   m_Layer: 0
   m_Name: Door 12
   m_TagString: Untagged
@@ -33812,6 +33813,19 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!65 &1361320097
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1361320093}
+  m_Material: {fileID: 0}
+  m_IsTrigger: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Size: {x: 0.16678286, y: 1.4838214, z: 1}
+  m_Center: {x: 0.059458494, y: 0.2419107, z: 0}
 --- !u!1 &1366538428
 GameObject:
   m_ObjectHideFlags: 0

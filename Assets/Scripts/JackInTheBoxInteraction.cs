@@ -73,6 +73,8 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
     private float dragRotationSign = -1;
     private Camera viewCamera;
     private int windingFrame = -1;
+    private Quaternion crankRestRotation = Quaternion.identity;
+    private Vector3 springRestScale = Vector3.one;
 
     public bool IsWinding => phase == Phase.Winding;
     public bool HasOpened => completed;
@@ -91,6 +93,9 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
         if (windingUI != null) windingUI.SetActive(false);
         if (putDownButton != null) putDownButton.onClick.AddListener(PutDown);
         animationTime = closedPoseTime;
+        if (animationClip != null) animationClip.SampleAnimation(gameObject, animationTime);
+        if (crank != null) crankRestRotation = crank.localRotation;
+        if (spring != null) springRestScale = spring.localScale;
         SamplePose();
     }
 
@@ -246,9 +251,11 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
         float shut = completed || phase == Phase.Opened || phase == Phase.Used ? 0 :
             phase == Phase.Opening ? 1 - Mathf.Clamp01((animationTime - openingStartTime) / .12f) : 1;
         if (lid != null) lid.localRotation = Quaternion.Slerp(lid.localRotation, Quaternion.Euler(closedLidAngle, 0, 0), shut);
-        if (spring != null) spring.localScale *= Mathf.Lerp(1, .86f, shut);
+        if (spring != null && phase != Phase.Opening && phase != Phase.Opened && phase != Phase.Used && !completed)
+            spring.localScale = springRestScale * Mathf.Lerp(1, .86f, shut);
         if (crank != null && phase != Phase.Opening && phase != Phase.Opened && phase != Phase.Used && !completed)
-            crank.localRotation *= Quaternion.AngleAxis(crankAngle, crankAxis.sqrMagnitude > .001f ? crankAxis.normalized : Vector3.right);
+            crank.localRotation = crankRestRotation * Quaternion.AngleAxis(crankAngle,
+                crankAxis.sqrMagnitude > .001f ? crankAxis.normalized : Vector3.right);
     }
 
     private IEnumerator OpenSequence()
@@ -257,13 +264,9 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
         if (windingUI != null) windingUI.SetActive(false);
         Cursor.visible = false;
         if (putDownButton != null) putDownButton.interactable = false;
-        // Music completion puts the closed box back immediately. Keep control
-        // locked until the scare finishes, but never open it in the hands.
-        transform.SetParent(originalParent, true);
-        transform.SetPositionAndRotation(originalPosition, originalRotation);
-        transform.localScale = originalScale;
-        SamplePose();
-        yield return null;
+        // Return the box to its scene position before opening it there.
+        phase = Phase.Returning;
+        yield return MoveToOriginalPosition();
         phase = Phase.Opening;
         animationTime = openingStartTime;
         if (jumpscareSound != null) jumpscareSource.PlayOneShot(jumpscareSound, jumpscareVolume);
@@ -294,6 +297,12 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
 
     private IEnumerator ReturnToScene()
     {
+        yield return MoveToOriginalPosition();
+        FinishReturn();
+    }
+
+    private IEnumerator MoveToOriginalPosition()
+    {
         Vector3 start = transform.position;
         Quaternion rotation = transform.rotation;
         transform.SetParent(originalParent, true);
@@ -307,7 +316,6 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
         }
         transform.SetPositionAndRotation(originalPosition, originalRotation);
         transform.localScale = originalScale;
-        FinishReturn();
     }
 
     private void FinishReturn()

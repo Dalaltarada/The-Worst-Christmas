@@ -17,6 +17,7 @@ public sealed class SantaArrival : MonoBehaviour, ICheckpointParticipant
     [SerializeField] private Transform[] arrivalWaypoints;
     [SerializeField] private Transform[] chaseWaypoints;
     [SerializeField] private GameObject playerBlocker;
+    [SerializeField] private GameObject playerBlocker2;
 
     [Header("Maze Transition")]
     [SerializeField] private GameObject mainArea;
@@ -63,7 +64,8 @@ public sealed class SantaArrival : MonoBehaviour, ICheckpointParticipant
     [SerializeField, Min(0f)] private float hintAfterWalkingSeconds = 10f;
     [SerializeField, Min(0.1f)] private float hidingRadius = 0.85f;
     [SerializeField, Min(0.1f)] private float greetingRadius = 2f;
-    [SerializeField, Min(0.1f)] private float chaseSpeed = 1.6f;
+    [SerializeField, Min(0.1f), Tooltip("Santa's movement speed while chasing the player, in world units per second.")]
+    private float chaseSpeed = 3.5f;
     [SerializeField, Min(0.1f)] private float chasePlayerGap = 1.75f;
     [SerializeField, Min(0.1f)] private float fortSafetyRadius = 2.25f;
     [SerializeField, Min(0.1f)] private float fortStopDistance = 1.05f;
@@ -112,6 +114,7 @@ public sealed class SantaArrival : MonoBehaviour, ICheckpointParticipant
     private bool started;
     private bool nightStarted;
     private bool fortWarningPlayed;
+    private bool fortCheckpointSaved;
     private Camera cutCamera;
     private Vector3 previousCameraPosition;
     private Quaternion previousCameraRotation;
@@ -140,6 +143,7 @@ public sealed class SantaArrival : MonoBehaviour, ICheckpointParticipant
         if (retryButton != null) retryButton.onClick.AddListener(() => retryRequested = true);
         if (pillowFortClose != null) pillowFortClose.SetActive(false);
         SetFortBlocked(false);
+        if (playerBlocker2 != null) playerBlocker2.SetActive(false);
         if (pillowFortMaze != null) pillowFortMaze.SetActive(false);
         santa.gameObject.SetActive(false);
         SetFortBlocked(false);
@@ -271,13 +275,18 @@ public sealed class SantaArrival : MonoBehaviour, ICheckpointParticipant
         }
         yield return new WaitUntil(IsHiding);
         HideTask();
-        SetFortBlocked(true);
         if (!hintFinished) yield return new WaitUntil(() => hintFinished);
 
         checkpointPosition = player.transform.position;
         checkpointRotation = player.transform.rotation;
         checkpointPhase = 3;
-        if (caughtPanel != null) GameSave.SaveCheckpoint(FortCheckpoint);
+        if (caughtPanel != null)
+        {
+            GameSave.SaveCheckpoint(FortCheckpoint);
+            fortCheckpointSaved = true;
+            if (playerBlocker2 != null) playerBlocker2.SetActive(true);
+        }
+        SetFortBlocked(true);
         yield return EncounterFromCheckpoint();
     }
 
@@ -976,6 +985,8 @@ public sealed class SantaArrival : MonoBehaviour, ICheckpointParticipant
         checkpointPhase == 5 || checkpointPhase == 7 || checkpointPhase == 9 || checkpointPhase == 10);
     public void OnCheckpointRestored()
     {
+        fortCheckpointSaved = checkpointPhase >= 3;
+        if (fortCheckpointSaved && playerBlocker2 != null) playerBlocker2.SetActive(true);
         if (!isActiveAndEnabled) return;
         if (checkpointPhase == 1) StartCoroutine(Encounter());
         else if (checkpointPhase == 3 || checkpointPhase == 5 || checkpointPhase == 7 || checkpointPhase == 9)

@@ -89,6 +89,10 @@ public sealed class PauseMenu : MonoBehaviour
             uiCanvas.renderMode = RenderMode.ScreenSpaceCamera;
             uiCanvas.worldCamera = Camera.main;
             uiCanvas.planeDistance = Camera.main.nearClipPlane + .01f;
+            // The ending eyelid canvas is also camera-space. Keep the pause
+            // controls in front of it when pausing during that transition.
+            uiCanvas.overrideSorting = true;
+            uiCanvas.sortingOrder = 200;
         }
         var font = Resources.Load<Font>("MenuSerif");
         foreach (var image in overlay.GetComponentsInChildren<Image>(true))
