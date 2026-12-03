@@ -168,7 +168,9 @@ public class MainMenu : MonoBehaviour
                 glow.effectColor = new Color(1, .02f, .03f, .25f);
                 glow.effectDistance = new Vector2(1, 1);
             }
-            if (label.GetComponentInParent<Button>() != null)
+            // Settings start inactive in a fresh player build. Include inactive
+            // parents so button captions still stretch to the resized controls.
+            if (label.GetComponentInParent<Button>(true) != null)
             {
                 label.rectTransform.anchorMin = Vector2.zero;
                 label.rectTransform.anchorMax = Vector2.one;

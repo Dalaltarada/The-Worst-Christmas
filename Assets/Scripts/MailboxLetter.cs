@@ -42,6 +42,7 @@ public sealed class MailboxLetter : MonoBehaviour, ICheckpointParticipant, IInte
     [SerializeField, Min(.05f)] private float readSize = .3f;
 
     private bool released, collected, reading;
+    public bool IsCollected => collected;
     private MailboxPaperInteractable paperInteraction;
     private Collider[] paperColliders;
     private FirstPersonController player;
@@ -135,6 +136,7 @@ public sealed class MailboxLetter : MonoBehaviour, ICheckpointParticipant, IInte
         player = FindObjectOfType<FirstPersonController>();
         if (camera == null || player == null) return;
         collected = true;
+        CollectionCounterUI.ShowLetters();
         if (mailboxMust != null) mailboxMust.SetActive(false);
         paperInteraction.enabled = false;
         SetPaperCollision(false);

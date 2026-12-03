@@ -265,7 +265,7 @@ public sealed class PauseMenu : MonoBehaviour
             return;
         }
         Resume();
-        SceneManager.LoadScene(GameSave.MenuScene);
+        SceneMusicFader.LoadScene(GameSave.MenuScene);
     }
 
     private void ShowSaveNotice()

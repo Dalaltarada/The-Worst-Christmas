@@ -26,6 +26,14 @@ public sealed class EndingSequence : MonoBehaviour, ICheckpointParticipant
     [SerializeField, Min(.01f)] private float peekRetreatDuration = .4f;
     [Tooltip("Offset in Santa's tilted local axes: slide back behind the entrance pillow.")]
     [SerializeField] private Vector3 peekRetreatOffset = new Vector3(0, -.65f, 0);
+    [Header("Ending credits")]
+    [SerializeField, TextArea(8, 24)] private string creditsText = "THANK YOU FOR PLAYING!\n\nTHE WORST CHRISTMAS\n\nA GAME BY\nGhost Mushroom Studio";
+    [SerializeField, Min(.1f)] private float creditsDuration = 30f;
+    [SerializeField, Min(10)] private int creditsFontSize = 56;
+    [SerializeField, Min(0)] private float creditsDelay = 3f;
+    [SerializeField, Min(0)] private float backgroundFadeDuration = 1.25f;
+    [SerializeField] private AudioSource creditsMusic;
+    [SerializeField, Min(0)] private float creditsMusicFadeDuration = 1.5f;
     private PlayableGraph sittingGraph;
     private PlayableGraph dadGraph;
     private FirstPersonController player;
@@ -541,6 +549,114 @@ public sealed class EndingSequence : MonoBehaviour, ICheckpointParticipant
         heldBall.localScale = heldScale;
         player.SynchronizeScriptedView();
         player.SuppressJumpUntilReleased();
+        if (creditsDelay > 0) yield return new WaitForSecondsRealtime(creditsDelay);
+        var pauseMenu = FindObjectOfType<PauseMenu>();
+        if (pauseMenu != null) pauseMenu.enabled = false;
+        yield return RollCredits();
+    }
+
+    private IEnumerator RollCredits()
+    {
+        var canvasObject = new GameObject("Ending Credits", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        canvasObject.AddComponent<CanvasGroup>();
+        var canvas = canvasObject.GetComponent<Canvas>();
+        // Match the pause menu: render through the gameplay camera so the FPC's
+        // Darkbringer image effect processes the credits with the scene.
+        canvas.renderMode = RenderMode.ScreenSpaceCamera;
+        canvas.worldCamera = Camera.main;
+        canvas.planeDistance = Camera.main != null ? Camera.main.nearClipPlane + .02f : 1f;
+        canvas.sortingOrder = 120;
+        var canvasGroup = canvasObject.GetComponent<CanvasGroup>();
+        canvasGroup.alpha = 0;
+        var scaler = canvasObject.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = .5f;
+
+        var backgroundObject = new GameObject("Credits Background", typeof(RectTransform), typeof(Image));
+        backgroundObject.transform.SetParent(canvasObject.transform, false);
+        var backgroundRect = backgroundObject.GetComponent<RectTransform>();
+        backgroundRect.anchorMin = Vector2.zero;
+        backgroundRect.anchorMax = Vector2.one;
+        backgroundRect.offsetMin = backgroundRect.offsetMax = Vector2.zero;
+        var background = backgroundObject.GetComponent<Image>();
+        // Use the same translucent red tint as PauseMenu's panel overlay.
+        background.color = new Color(.38f, .015f, .025f, .15f);
+
+        var viewportObject = new GameObject("Credits Viewport", typeof(RectTransform), typeof(RectMask2D));
+        viewportObject.transform.SetParent(canvasObject.transform, false);
+        var viewport = viewportObject.GetComponent<RectTransform>();
+        viewport.anchorMin = Vector2.zero;
+        viewport.anchorMax = Vector2.one;
+        viewport.offsetMin = viewport.offsetMax = Vector2.zero;
+
+        var textObject = new GameObject("Scrolling Credits Text", typeof(RectTransform), typeof(Text), typeof(Shadow));
+        textObject.transform.SetParent(viewport, false);
+        var textRect = textObject.GetComponent<RectTransform>();
+        textRect.anchorMin = new Vector2(.1f, 0);
+        textRect.anchorMax = new Vector2(.9f, 0);
+        textRect.pivot = new Vector2(.5f, 1);
+        var text = textObject.GetComponent<Text>();
+        text.font = Resources.Load<Font>("MenuSerif") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
+        text.fontSize = creditsFontSize;
+        text.fontStyle = FontStyle.Bold;
+        text.color = Color.black;
+        text.alignment = TextAnchor.UpperCenter;
+        text.horizontalOverflow = HorizontalWrapMode.Wrap;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+        text.raycastTarget = false;
+        text.lineSpacing = 1.3f;
+        text.text = creditsText;
+        var shadow = textObject.GetComponent<Shadow>();
+        shadow.effectColor = new Color(.9f, 0, .015f, .25f);
+        shadow.effectDistance = new Vector2(1.5f, 1.5f);
+
+        Canvas.ForceUpdateCanvases();
+        float textHeight = text.cachedTextGeneratorForLayout.GetPreferredHeight(
+            creditsText, text.GetGenerationSettings(new Vector2(viewport.rect.width * .8f, 10000f))) + 100;
+        textRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, textHeight);
+        if (creditsMusic != null)
+        {
+            creditsMusic.playOnAwake = false;
+            creditsMusic.volume = 0;
+            creditsMusic.Play();
+            yield return FadeCreditsMusic(0, 1, creditsMusicFadeDuration);
+        }
+        yield return FadeCreditsBackground(canvasGroup);
+        float startY = 0;
+        float endY = viewport.rect.height + textHeight;
+        for (float elapsed = 0; elapsed < creditsDuration; elapsed += Time.unscaledDeltaTime)
+        {
+            float t = Mathf.Clamp01(elapsed / creditsDuration);
+            textRect.anchoredPosition = new Vector2(0, Mathf.Lerp(startY, endY, t));
+            yield return null;
+        }
+        textRect.anchoredPosition = new Vector2(0, endY);
+        if (creditsMusic != null) yield return FadeCreditsMusic(creditsMusic.volume, 0, creditsMusicFadeDuration);
+        SceneMusicFader.LoadScene(GameSave.MenuScene);
+    }
+
+    private IEnumerator FadeCreditsBackground(CanvasGroup group)
+    {
+        if (backgroundFadeDuration <= 0) { group.alpha = 1; yield break; }
+        for (float elapsed = 0; elapsed < backgroundFadeDuration; elapsed += Time.unscaledDeltaTime)
+        {
+            group.alpha = Mathf.Clamp01(elapsed / backgroundFadeDuration);
+            yield return null;
+        }
+        group.alpha = 1;
+    }
+
+    private IEnumerator FadeCreditsMusic(float from, float to, float duration)
+    {
+        if (creditsMusic == null) yield break;
+        if (duration <= 0) { creditsMusic.volume = to; yield break; }
+        for (float elapsed = 0; elapsed < duration; elapsed += Time.unscaledDeltaTime)
+        {
+            creditsMusic.volume = Mathf.Lerp(from, to, Mathf.Clamp01(elapsed / duration));
+            yield return null;
+        }
+        creditsMusic.volume = to;
     }
 
     private IEnumerator TurnEndingView(Transform view, Quaternion target)

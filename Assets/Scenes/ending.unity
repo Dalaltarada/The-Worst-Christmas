@@ -7481,7 +7481,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sha: {fileID: 4800000, guid: 99d80d0fdb7c6724c89e77d81bbc026a, type: 3}
-  mat: {fileID: 0}
+  mat: {fileID: 761321197}
   flatLut: {fileID: 2800000, guid: b536a29ef1c463b4a894cf616766d37b, type: 3}
   bayerTexture: {fileID: 2800000, guid: eac7505667530464e91debe0b4a8492b, type: 3}
   ColorBleed: 0.332
@@ -13566,8 +13566,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 28, y: 0}
-  m_SizeDelta: {x: 114, y: 50}
+  m_AnchoredPosition: {x: 25.066, y: 0}
+  m_SizeDelta: {x: 129.5081, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &538214596
 MonoBehaviour:
@@ -13582,7 +13582,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.6509804, g: 0.7490196, b: 0.73333335, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -13591,10 +13591,10 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: 19b9bfe81b147ba4f91b639e7c1b07d9, type: 3}
-    m_FontSize: 20
+    m_FontSize: 25
     m_FontStyle: 0
     m_BestFit: 0
-    m_MinSize: 10
+    m_MinSize: 2
     m_MaxSize: 40
     m_Alignment: 3
     m_AlignByGeometry: 0
@@ -18986,6 +18986,42 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 761210287}
   m_Mesh: {fileID: -1460439944263870538, guid: c58c22452b1e4dd4f9bae8a8085f6281, type: 2}
+--- !u!21 &761321197
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hidden/DarkBringerRefined_1_2
+  m_Shader: {fileID: 4800000, guid: 99d80d0fdb7c6724c89e77d81bbc026a, type: 3}
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BayerTex:
+        m_Texture: {fileID: 2800000, guid: eac7505667530464e91debe0b4a8492b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Lut2D:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats: []
+    m_Colors: []
+  m_BuildTextureStacks: []
 --- !u!1 &761732816 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8385400266401927162, guid: d2e6900accee744419a36cdf3f8f1629, type: 3}
@@ -22577,6 +22613,18 @@ MonoBehaviour:
   peekHoldDuration: 1.6
   peekRetreatDuration: 0.4
   peekRetreatOffset: {x: 0, y: -0.65, z: 0}
+  creditsText: "THANK YOU FOR PLAYING!\n\nTHE WORST CHRISTMAS\n\nA GAME BY\nGhost
+    Mushroom Studio\n\nDEVELOPMENT & GAME DESIGN\nDalal\n\nENVIRONMENT DESIGN & MUSIC\nFuiccix\n\nPLAYTESTERS\n\n\nSPECIAL
+    THANKS\n\nMaxwell - Senior Cat Operations Manager\n\n\nASSET CREDITS\n\nSound
+    Effects: pixabay.com\n3D Models: sketchfab.com\n\n\nThank you for being part
+    of our\n?????????????????!\n\nMore games are coming soon!\n\n\xA9 2026 Ghost
+    Mushroom Studio"
+  creditsDuration: 30
+  creditsFontSize: 50
+  creditsDelay: 3
+  backgroundFadeDuration: 1.25
+  creditsMusic: {fileID: 1937366683}
+  creditsMusicFadeDuration: 1.5
 --- !u!114 &900000004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -42696,7 +42744,6 @@ MonoBehaviour:
   lastSave: {fileID: 577161750}
   saveNotice: {fileID: 644893833}
   snowflake: {fileID: 592739926}
-  testAutosave: 0
 --- !u!114 &1708924835
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -54253,7 +54300,7 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 81f09bd17e8d8c44aa2509f272622d19, type: 3}
+  m_audioClip: {fileID: 8300000, guid: 0feb45a4ece218f41b8d19cb167a064e, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.346
   m_Pitch: 1
@@ -60884,6 +60931,7 @@ MonoBehaviour:
   heldLocalPosition: {x: -0.155, y: 0.298, z: -0.499}
   heldLocalScale: {x: 0.5000001, y: 0.5000001, z: 0.5000001}
   heldTorchLight: {fileID: 903411683}
+  torchTaskLabel: {fileID: 0}
   torchOnSound: {fileID: 8300000, guid: 2df8cd185ec54b9eb24d79a6b4317721, type: 3}
   torchOffSound: {fileID: 8300000, guid: b10401972e4143cd9b2f3338e188ef6b, type: 3}
   torchToggleVolume: 1

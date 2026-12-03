@@ -407,7 +407,7 @@ public sealed class FaceMonsterEncounter : MonoBehaviour, ICheckpointParticipant
         if (retrying) return;
         retrying = true;
         Time.timeScale = 1;
-        if (!GameSave.ContinueGame()) SceneManager.LoadScene(gameObject.scene.path);
+        if (!GameSave.ContinueGame()) SceneMusicFader.LoadScene(gameObject.scene.path);
     }
 
     private void OnDisable()

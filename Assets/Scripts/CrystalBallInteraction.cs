@@ -97,22 +97,32 @@ public sealed class CrystalBallInteraction : MonoBehaviour, ICheckpointParticipa
     {
         var renderers = GetComponentsInChildren<Renderer>();
         var bounds = new Bounds(transform.position, Vector3.zero);
-        foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+        bool hasVisibleBounds = false;
+        foreach (var r in renderers)
+        {
+            // Hidden trigger meshes are not part of the held ball's visual size.
+            if (!r.enabled) continue;
+            if (!hasVisibleBounds) { bounds = r.bounds; hasVisibleBounds = true; }
+            else bounds.Encapsulate(r.bounds);
+        }
+        Vector3 localCenter = transform.InverseTransformPoint(bounds.center);
         float diameter = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
         transform.SetParent(view, true);
         Vector3 startScale = transform.localScale;
         Vector3 targetScale = startScale * (heldDiameter / Mathf.Max(.001f, diameter));
+        // The imported model's pivot is at its base; center the visible geometry.
+        Vector3 targetPosition = heldPosition - Vector3.Scale(localCenter, targetScale);
         Vector3 start = transform.localPosition;
         Quaternion rotation = transform.localRotation;
         for (float t = 0; t < pickupDuration; t += Time.deltaTime)
         {
             float blend = Mathf.SmoothStep(0, 1, t / pickupDuration);
-            transform.localPosition = Vector3.Lerp(start, heldPosition, blend);
+            transform.localPosition = Vector3.Lerp(start, targetPosition, blend);
             transform.localScale = Vector3.Lerp(startScale, targetScale, blend);
             transform.localRotation = Quaternion.Slerp(rotation, Quaternion.identity, blend);
             yield return null;
         }
-        transform.localPosition = heldPosition;
+        transform.localPosition = targetPosition;
         transform.localScale = targetScale;
         transform.localRotation = Quaternion.identity;
         if (!flowchart.ExecuteBlock(dialogueBlock, onComplete: DialogueFinished)) Cancel();
@@ -155,6 +165,7 @@ public sealed class CrystalBallInteraction : MonoBehaviour, ICheckpointParticipa
         yield return MoveBall(new Vector3(.26f, .05f, .65f), windupDuration);
         yield return MoveBall(new Vector3(0, .05f, .06f), strikeDuration);
         if (glassBreakingSound != null) audioSource.PlayOneShot(glassBreakingSound, soundVolume);
+        Coroutine musicFade = StartCoroutine(SceneMusicFader.FadeOutCurrentScene());
         foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = false;
         blackout = new GameObject("Crystal ball blackout", typeof(RectTransform), typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler), typeof(GraphicRaycaster));
         var canvas = blackout.GetComponent<Canvas>();
@@ -182,6 +193,7 @@ public sealed class CrystalBallInteraction : MonoBehaviour, ICheckpointParticipa
         // Scene unloading owns cleanup now. Don't run Cancel and restore the old
         // camera, held item, or cursor while the ending scene initializes.
         running = false;
+        yield return musicFade;
         yield return SceneManager.LoadSceneAsync("Assets/Scenes/ending.unity");
     }
 

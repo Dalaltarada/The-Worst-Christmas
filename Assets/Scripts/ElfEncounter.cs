@@ -114,6 +114,7 @@ public sealed class ElfEncounter : MonoBehaviour, ICheckpointParticipant
             if (escape != null) StopCoroutine(escape);
             retreating = false;
             SetOpacity(1);
+            if (elfAudio != null) elfAudio.volume = sfxVolume;
             safeTime = 0;
         }
         if (safe)
@@ -173,7 +174,16 @@ public sealed class ElfEncounter : MonoBehaviour, ICheckpointParticipant
                 fadeMaterials.Add(material);
             }
         }
-        for (float t = 0; t < fadeTime; t += Time.deltaTime) { SetOpacity(1 - t / Mathf.Max(.01f, fadeTime)); Move(navigation.AwayDirection(player.transform.position)); yield return null; }
+        float startVolume = elfAudio != null ? elfAudio.volume : 0;
+        for (float t = 0; t < fadeTime; t += Time.deltaTime)
+        {
+            float remaining = 1 - t / Mathf.Max(.01f, fadeTime);
+            SetOpacity(remaining);
+            if (elfAudio != null) elfAudio.volume = startVolume * remaining;
+            Move(navigation.AwayDirection(player.transform.position));
+            yield return null;
+        }
+        if (elfAudio != null) { elfAudio.volume = 0; elfAudio.Stop(); }
         finished = true;
         gameObject.SetActive(false);
     }
@@ -197,7 +207,7 @@ public sealed class ElfEncounter : MonoBehaviour, ICheckpointParticipant
         if (retrying) return;
         retrying = true;
         Time.timeScale = 1;
-        if (!GameSave.ContinueGame()) UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.path);
+        if (!GameSave.ContinueGame()) SceneMusicFader.LoadScene(gameObject.scene.path);
     }
 
     private void OnDestroy() { if (retryButton != null) retryButton.onClick.RemoveListener(Retry); foreach (var material in fadeMaterials) if (material != null) Destroy(material); }

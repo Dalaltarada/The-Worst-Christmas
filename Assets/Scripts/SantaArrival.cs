@@ -238,7 +238,7 @@ public sealed class SantaArrival : MonoBehaviour, ICheckpointParticipant
             FlatDistance(player.transform.position, explorationStart) >= 0.6f);
 
         checkpointPhase = 2;
-        yield return PlaySound(fireplaceAudio, fireplaceNoise, 0.45f);
+        if (fireplaceAudio != null && fireplaceNoise != null) fireplaceAudio.PlayOneShot(fireplaceNoise);
         yield return Say(fireplaceLine);
 
         bool usesWaypoints = arrivalWaypoints != null && arrivalWaypoints.Length > 0;

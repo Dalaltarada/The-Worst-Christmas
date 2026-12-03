@@ -80,7 +80,7 @@ public static class GameSave
         IsRestoring = false;
         Runner?.CancelSave();
         Time.timeScale = 1;
-        SceneManager.LoadScene(FirstScene);
+        SceneMusicFader.LoadScene(FirstScene);
     }
 
     public static bool ContinueGame()
@@ -91,7 +91,7 @@ public static class GameSave
         PendingRestore = checkpoint;
         IsRestoring = true; // Set before scene Awake, including editor shortcuts.
         Runner?.CancelSave();
-        SceneManager.LoadScene(checkpoint.scenePath);
+        SceneMusicFader.LoadScene(checkpoint.scenePath);
         return true;
     }
 
