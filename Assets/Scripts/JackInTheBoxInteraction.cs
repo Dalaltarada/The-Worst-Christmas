@@ -6,7 +6,7 @@ using UnityEngine.Playables;
 using UnityEngine.UI;
 using UnityStandardAssets.Characters.FirstPerson;
 
-[CheckpointState("phase", "completed", "animationTime", "crankAngle")]
+[CheckpointState("completed")]
 public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticipant, IInteractable
 {
     private enum Phase { Waiting, PickingUp, Winding, Anticipation, Opening, Opened, Returning, Used }
@@ -83,6 +83,9 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
     public bool IsWinding => phase == Phase.Winding;
     public bool HasOpened => completed;
     public float WindingProgress => requiredSeconds > 0 ? Mathf.Clamp01(woundSeconds / requiredSeconds) : 0;
+    private float OpenPoseTime => animationClip != null
+        ? Mathf.Clamp(openingEndTime, openingStartTime, animationClip.length)
+        : openingEndTime;
 
     private void Awake()
     {
@@ -95,7 +98,8 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
         if (animationClip != null && !animationClip.legacy)
         {
             // Sample the imported rig through an Animator in both the Editor and the player.
-            var animator = GetComponent<Animator>() ?? gameObject.AddComponent<Animator>();
+            var animator = GetComponent<Animator>();
+            if (animator == null) animator = gameObject.AddComponent<Animator>();
             animator.runtimeAnimatorController = null;
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -115,6 +119,7 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
         SampleClip();
         if (crank != null) crankRestRotation = crank.localRotation;
         if (spring != null) springRestScale = spring.localScale;
+        if (completed) animationTime = OpenPoseTime;
         SamplePose();
     }
 
@@ -304,7 +309,7 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
         phase = Phase.Opening;
         animationTime = openingStartTime;
         if (jumpscareSound != null) jumpscareSource.PlayOneShot(jumpscareSound, jumpscareVolume);
-        float end = animationClip != null ? Mathf.Clamp(openingEndTime, openingStartTime, animationClip.length) : openingEndTime;
+        float end = OpenPoseTime;
         for (float elapsed = 0; elapsed < openingDuration; elapsed += Time.deltaTime)
         {
             animationTime = Mathf.Lerp(openingStartTime, end, elapsed / Mathf.Max(.01f, openingDuration));
@@ -446,5 +451,15 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
     }
 
     public bool CanSaveCheckpoint => phase == Phase.Waiting || phase == Phase.Used;
-    public void OnCheckpointRestored() { if (lid != null) SamplePose(); }
+
+    public void OnCheckpointRestored()
+    {
+        // A checkpoint can resume either the unopened box or the finished scare.
+        // Rebuild the interaction from completion, even if an older save disabled it.
+        phase = completed ? Phase.Used : Phase.Waiting;
+        animationTime = completed ? OpenPoseTime : closedPoseTime;
+        crankAngle = 0;
+        enabled = !completed;
+        if (gameObject.activeInHierarchy) SamplePose();
+    }
 }
