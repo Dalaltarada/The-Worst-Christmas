@@ -63,6 +63,7 @@ public sealed class FaceMonsterEncounter : MonoBehaviour, ICheckpointParticipant
 
     public bool IsDefeated => defeated;
     public float ChargeProgress => Mathf.Clamp01((float)presses / Mathf.Max(1, pressesToDefeat));
+    internal GameObject ChargePanel => chargePanel;
 
     private void Awake()
     {
@@ -95,24 +96,23 @@ public sealed class FaceMonsterEncounter : MonoBehaviour, ICheckpointParticipant
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.speed = 0;
         }
-        SetChargeUI();
     }
 
     private void Update()
     {
         if (player == null || defeated || caught || Time.timeScale <= 0 || !player.enabled) return;
+        if (currentEncounter != null && currentEncounter != this) return;
         float distance = Vector3.ProjectOnPlane(player.transform.position - transform.position, Vector3.up).magnitude;
         if (!active)
         {
-            if (distance > detectionDistance || (currentEncounter != null && currentEncounter != this)) return;
+            if (distance > detectionDistance) return;
             // Nearby faces in adjacent corridors must not claim the encounter through a wall.
             if (!HasClearPathToPlayer()) return;
             active = true;
             lastPlayerTrailPosition = player.transform.position;
-            currentEncounter = this;
-            if (chargePanel != null) chargePanel.SetActive(true);
             if (monsterLoop != null) { monsterAudio.clip = monsterLoop; monsterAudio.loop = true; monsterAudio.Play(); }
         }
+        currentEncounter = this;
 
         Light heldLight = HeldTorch();
         if (chargedLight != null && heldLight != chargedLight)
@@ -227,6 +227,8 @@ public sealed class FaceMonsterEncounter : MonoBehaviour, ICheckpointParticipant
 
     private void SetChargeUI()
     {
+        if (currentEncounter != this) return;
+        if (chargePanel != null && !chargePanel.activeSelf) chargePanel.SetActive(true);
         if (chargeBar != null) chargeBar.SetValueWithoutNotify(ChargeProgress);
         if (chargeHint != null) chargeHint.text = !WithinChargeRange() ? "Move closer to monster" :
             HeldTorch() == null ? "Pick up your torch — tap E to increase light" : "Tap E to increase light";
@@ -431,9 +433,8 @@ public sealed class FaceMonsterEncounter : MonoBehaviour, ICheckpointParticipant
     public void OnCheckpointRestored()
     {
         navigation?.ResetRoute();
-        if (!active || defeated || !gameObject.activeInHierarchy) return;
+        if (!active || defeated || !isActiveAndEnabled || (currentEncounter != null && currentEncounter != this)) return;
         currentEncounter = this;
-        if (chargePanel != null) chargePanel.SetActive(true);
         if (monsterAudio != null && monsterLoop != null) { monsterAudio.clip = monsterLoop; monsterAudio.loop = true; monsterAudio.Play(); }
         SetChargeUI();
     }

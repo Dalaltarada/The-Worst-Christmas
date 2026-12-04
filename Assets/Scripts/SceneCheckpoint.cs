@@ -96,7 +96,8 @@ public sealed class SceneCheckpoint
     public SceneCheckpoint(Scene scene)
     {
         Scene = scene;
-        foreach (var menu in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<PauseMenu>(true)))
+        var roots = scene.GetRootGameObjects();
+        foreach (var menu in roots.SelectMany(g => g.GetComponentsInChildren<PauseMenu>(true)))
         {
             foreach (string name in new[] { "saveNotice", "overlay" })
             {
@@ -104,7 +105,14 @@ public sealed class SceneCheckpoint
                 if (ui != null) transientUI.Add(ui.transform);
             }
         }
-        RegisterChildren(scene.GetRootGameObjects().Select(g => g.transform), "");
+        // Canvas layouts are computed for the current display. Loading a saved
+        // local position back into an anchored RectTransform can move it off-screen.
+        foreach (var dialog in roots.SelectMany(g => g.GetComponentsInChildren<SayDialog>(true)))
+            transientUI.Add(dialog.transform);
+        foreach (var face in roots.SelectMany(g => g.GetComponentsInChildren<FaceMonsterEncounter>(true)))
+            if (face.ChargePanel != null) transientUI.Add(face.ChargePanel.transform);
+
+        RegisterChildren(roots.Select(g => g.transform), "");
         RefreshComponents();
         foreach (var entry in entries) entry.initial = CaptureObject(entry.target);
         foreach (var renderer in Components.OfType<Renderer>()) initialEnabled[renderer] = renderer.enabled;

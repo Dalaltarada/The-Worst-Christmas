@@ -186,13 +186,7 @@ public sealed class EndingSequence : MonoBehaviour, ICheckpointParticipant
         pickupAudioSource.loop = false;
         if (pickupSound != null) pickupSound.LoadAudioData();
         if (GameSave.IsRestoring) yield break;
-        var flow = Dialogue("mom morning greet");
-        var block = flow.FindBlock("New Block");
-        var open = flow.gameObject.AddComponent<EndingOpenEyes>();
-        open.sequence = this;
-        open.ParentBlock = block;
-        block.CommandList.Insert(1, open);
-        yield return Play(flow);
+        yield return Play(Dialogue("mom morning greet"));
         watchingMom = false;
         standingMomLook.enabled = false;
         mom.SetBool("Walking", true);

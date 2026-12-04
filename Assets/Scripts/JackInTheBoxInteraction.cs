@@ -1,6 +1,8 @@
 using System.Collections;
 using Fungus;
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 using UnityEngine.UI;
 using UnityStandardAssets.Characters.FirstPerson;
 
@@ -75,6 +77,8 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
     private int windingFrame = -1;
     private Quaternion crankRestRotation = Quaternion.identity;
     private Vector3 springRestScale = Vector3.one;
+    private PlayableGraph poseGraph;
+    private AnimationClipPlayable poseClip;
 
     public bool IsWinding => phase == Phase.Winding;
     public bool HasOpened => completed;
@@ -88,12 +92,27 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
             if (spring == null && node.name == "spring_01") spring = node;
         }
         foreach (var animator in GetComponentsInChildren<Animator>(true)) animator.enabled = false;
+        if (animationClip != null && !animationClip.legacy)
+        {
+            // Sample the imported rig through an Animator in both the Editor and the player.
+            var animator = GetComponent<Animator>() ?? gameObject.AddComponent<Animator>();
+            animator.runtimeAnimatorController = null;
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.enabled = true;
+            poseGraph = PlayableGraph.Create("Jack in the box pose");
+            poseGraph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            poseClip = AnimationClipPlayable.Create(poseGraph, animationClip);
+            var output = AnimationPlayableOutput.Create(poseGraph, "Box pose", animator);
+            output.SetSourcePlayable(poseClip);
+            poseGraph.Play();
+        }
         colliders = GetComponentsInChildren<Collider>(true);
         body = GetComponent<Rigidbody>();
         if (windingUI != null) windingUI.SetActive(false);
         if (putDownButton != null) putDownButton.onClick.AddListener(PutDown);
         animationTime = closedPoseTime;
-        if (animationClip != null) animationClip.SampleAnimation(gameObject, animationTime);
+        SampleClip();
         if (crank != null) crankRestRotation = crank.localRotation;
         if (spring != null) springRestScale = spring.localScale;
         SamplePose();
@@ -244,10 +263,25 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
     }
 
     private void LateUpdate() { SamplePose(); }
+    private void SampleClip()
+    {
+        if (animationClip == null) return;
+        float time = Mathf.Clamp(animationTime, 0, animationClip.length);
+        if (poseGraph.IsValid())
+        {
+            poseClip.SetTime(time);
+            poseGraph.Evaluate(0);
+        }
+        else
+        {
+            animationClip.SampleAnimation(gameObject, time);
+        }
+    }
+
     private void SamplePose()
     {
         if (animationClip == null) return;
-        animationClip.SampleAnimation(gameObject, Mathf.Clamp(animationTime, 0, animationClip.length));
+        SampleClip();
         float shut = completed || phase == Phase.Opened || phase == Phase.Used ? 0 :
             phase == Phase.Opening ? 1 - Mathf.Clamp01((animationTime - openingStartTime) / .12f) : 1;
         if (lid != null) lid.localRotation = Quaternion.Slerp(lid.localRotation, Quaternion.Euler(closedLidAngle, 0, 0), shut);
@@ -405,7 +439,11 @@ public sealed class JackInTheBoxInteraction : MonoBehaviour, ICheckpointParticip
         RestorePlayer();
         phase = completed ? Phase.Used : Phase.Waiting;
     }
-    private void OnDestroy() { if (putDownButton != null) putDownButton.onClick.RemoveListener(PutDown); }
+    private void OnDestroy()
+    {
+        if (putDownButton != null) putDownButton.onClick.RemoveListener(PutDown);
+        if (poseGraph.IsValid()) poseGraph.Destroy();
+    }
 
     public bool CanSaveCheckpoint => phase == Phase.Waiting || phase == Phase.Used;
     public void OnCheckpointRestored() { if (lid != null) SamplePose(); }
